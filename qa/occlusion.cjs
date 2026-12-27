@@ -39,3 +39,39 @@ const assert=require('node:assert/strict');
  }
  console.log({frames:seen,samples:count,opaque});
 })()
+
+// Claude's resting sleeves are painted into the body. Check the composite
+// under each raised elbow so a second ruffle cannot hide behind a passing
+// foreground-arm test. The shy pose leaves the elbow a little lower.
+;(async()=>{
+ const imgs=await full(),r=Divas.make(imgs[9],22,...imgs.slice(11,14))
+ const c=createCanvas(1024,156).getContext('2d')
+ c.translate(0,-560)
+ function countFabric(x,y){
+  const rgba=c.getImageData(x,y-560,106,715-y).data
+  let n=0
+  for(let i=0;i<rgba.length;i+=4)
+   if(rgba[i+3]>200&&rgba[i+1]>160&&rgba[i+2]>140)n++
+  return n
+ }
+ for(const kind of ['clap','shy']){
+  const y=kind==='clap'?599:657
+  const m=Motion.create(0),o=opts(22)
+  c.clearRect(0,560,1024,156);c.drawImage(r.body,0,0)
+  const regions=[264,654]
+  for(const x of regions)assert(countFabric(x,y)>100,'test region missed the resting sleeve')
+  let frames=0
+  for(let k=-30;k<200;k++){
+   m.update(1/120,k/120,0,o,[[0,kind]])
+   const p=m.p
+   if(AdultArms.pairPose(r.arms,p,0).u<.99)continue
+   c.clearRect(0,560,1024,156)
+   AdultArms.base(c,r.body,r.arms,p)
+   AdultArms.draw(c,r.arms,p)
+   for(const x of regions)assert.equal(countFabric(x,y),0,kind+' left a resting sleeve at '+x+' in frame '+k)
+   frames++
+  }
+  assert(frames>=95)
+  console.log('Claude',kind,{frames,restingSleeves:0})
+ }
+})()

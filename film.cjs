@@ -520,7 +520,7 @@ async function motionReel(bgs){
 // One uninterrupted view per solo, then a wider shot of the whole cast.
 // The action is evaluated at the same 120 Hz as the interactive game.
 async function gestureReel(bgs){
- const shots=[[21],[23],[0,26],[21,22,23]]
+ const shots=[[22],[21],[23],[0,26],[21,22,23]]
  const grid=canvas(6*340,shots.length*192)
  for(const [scene,cast] of shots.entries()){
   const group=cast.map((id,j)=>new Friend(id,j))
@@ -529,11 +529,12 @@ async function gestureReel(bgs){
    const t=n/F,sec=scene*5+t
    const col=checks.findIndex(x=>round(x*F)===n)
    const paint=!dry||col>=0
-   if(paint)set(bgs[scene===1?0:2],sec,.31,.2*sin(t*.9),scene!==1)
+   const cat=cast.length===1&&cast[0]===23
+   if(paint)set(bgs[cat?0:2],sec,.31,.2*sin(t*.9),!cat)
    for(const [j,doll] of group.entries()){
-    const pair=scene===2,trio=scene===3,offset=trio?j*.16:0
-    const size=pair?901:trio?935:scene===0?1760:1640-692*between(t,1.42,2.55)
-    const x=pair?(j?1440:477):trio?[345,978,1545][j]:scene===0?896:865
+    const pair=cast.length===2,trio=cast.length===3,offset=trio?j*.16:0
+    const size=pair?901:trio?935:!cat?1760:1640-692*between(t,1.42,2.55)
+    const x=pair?(j?1440:477):trio?[345,978,1545][j]:!cat?896:865
     const y=trio||pair?1008:size+62
     const look=[.11*sin(2*t)+.27*(trio?1-j:0),-.084+.12*cos(2.5*t),.15*sin(t*2+j)]
     if(pair){

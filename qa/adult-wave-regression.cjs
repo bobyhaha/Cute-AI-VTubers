@@ -44,7 +44,20 @@ AdultArms.draw=function(c,arms,p){
  measure.rootX=ix(body,512,600)[0]
  c.fill=function(path,...other){
   // The continuous forearm is painted about its own elbow before the palm.
-  if(path==null&&measure.opening&&!measure.elbow)measure.elbow=ix(c.getTransform(),0,0)
+  if(path==null&&measure.opening&&!measure.elbow){
+   const m=c.getTransform()
+   measure.elbow=ix(m,0,0)
+   // Sample the painted contour under the gauntlet in arm coordinates.
+   // A uniform-width bar would pass the length and elbow checks.
+   if(arms.i===0){
+    const width=y=>{
+     let pixels=0
+     for(let x=-28;x<=28;x++)if(c.isPointInPath(...ix(m,x,y)))pixels++
+     return pixels
+    }
+    measure.widths=[width(0),width(44),width(151)]
+   }
+  }
   // Verify the exposed arm spans the original upper band, mid-arm and
   // sleeve opening in one contour above the drape, before the forearm.
   if(measure.opening&&!measure.elbow&&arms.i!==1&&path instanceof Path2D&&!measure.bridge){
@@ -153,6 +166,11 @@ function tile(sheet,stage,sx,sy,sw,sh,dx,dy,dw,dh,txt){
       if(reach<23||reach>77)push(errors,tag+' elbow outside relaxed range')
       const length=Math.hypot(wrist[0]-elbow[0],wrist[1]-elbow[1])/scale
       if(length<182||length>218)push(errors,tag+' forearm length')
+      if(i===0){
+       const [joint,full,wrist]=measure.widths
+       if(!(full>joint+2&&full>=43&&wrist>=22&&wrist<=full*.72))push(errors,tag+' forearm lost its taper')
+       r.widths=measure.widths
+      }
       arcs.elbow.push(reach);arcs.wrist.push((wrist[0]-elbow[0])/scale)
       arcs.fingers.push(measure.contour)
       Object.assign(r,{elbow:elbow.map(round),reach:round(reach),length:round(length)})

@@ -23,16 +23,16 @@ function joined(arms,p,joints){
  const buf=c.getImageData(0,0,512,395).data
  for(let j=0;j<2;j++){
   const {ex,ey,xW,yW}=joints[j]
-  const [sx,sy]=[[378,461],[362,469],[373,469]][arms.i]
+  const [sx,sy]=[[395,369],[362,469],[373,469]][arms.i]
   for(const [x,y] of [[sx,sy],[xW,yW]]){
    for(let n=0;n<=20;n++){
     const xi=ex+(x-ex)*n/20,yi=ey+(y-ey)*n/20
     const a=Math.floor((j?1024-xi:xi)/2),b=Math.floor((yi-346)/2)
     const pixel=4*(b*512+a)
     if(buf[pixel+3]<230)return false
-    // Opaque cape pixels also pass an alpha test. On GPT, the uncovered
-    // stretch below the silver armband must remain skin on the way up.
-    if(arms.i===0&&x===sx&&joints[j].u<.21&&yi>508&&yi<595&&
+    // Opaque cape pixels also pass an alpha test. On GPT, the exposed
+    // area just above the elbow must remain skin on the way up.
+    if(arms.i===0&&x===sx&&joints[j].u<.21&&n>0&&n<=2&&
        buf[pixel]-buf[pixel+2]<6)return false
    }
   }

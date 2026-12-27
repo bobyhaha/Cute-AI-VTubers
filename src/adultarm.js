@@ -212,14 +212,14 @@
  // The shoulder is the pivot for the illustrated sleeve. Its opening and
  // the forearm share a moving elbow. Cloth extends past the joint at rest.
  const coats=[
-  {s:[395,369], rest:[344,566],up:[343,499],wrist:[306,296]},
+  {s:[395,369], rest:[344,566],up:[343,509],wrist:[304,322]},
   {s:[396,373],rest:[343,578],up:[346,489],wrist:[310,282]},
   {s:[397,374],rest:[350,548],up:[346,491],wrist:[315,296]}
  ];
  // The originals are full illustrations. During a greeting the old shoulder,
  // cuff and drape are removed together, up to the seam of the bodice.
  const openings=[
-  'M368 368 Q385 352 413 353 L415 384 Q400 425 423 464 Q431 508 422 552 L412 568 Q399 584 395 609 L399 620 L376 645 C346 753 380 814 315 913 Q276 957 176 958 Q233 905 207 857 C146 754 271 711 212 657 Q185 610 253 563 Q300 531 352 481 Q372 451 368 410Z',
+  'M381 368 Q385 352 413 347 L425 378 Q399 425 423 464 Q431 508 422 552 L412 568 Q399 584 395 609 L399 620 L376 645 C346 753 380 814 315 913 Q276 957 176 958 Q233 905 207 857 C146 754 271 711 212 657 Q185 610 253 563 Q300 531 352 481 Q372 451 374 408 Q375 386 381 368Z',
   null,
   'M366 369 Q386 356 413 358 L411 378 Q397 415 410 441 L416 463 Q427 486 431 499 Q419 520 411 563 Q405 590 372 624 Q397 674 341 683 Q296 778 230 840 Q201 875 184 905 Q165 844 199 750 Q218 688 240 631 C271 575 312 540 329 503 Q317 481 345 455 L350 428 L366 397Z'
  ];
@@ -243,9 +243,20 @@
   path(c,'M399 430 Q386 550 342 624 Q374 547 375 513 Q389 478 399 430 M412 490 Q396 574 351 626 Q393 564 412 490 M338 536 C282 579 265 625 239 625 Q301 569 338 536 M295 610 Q284 642 297 691 Q283 657 295 610 M292 741 Q271 775 231 807 Q275 768 292 741',glint);
   path(c,'M371 446 Q359 512 278 569 M391 506 Q376 587 339 642 M354 597 Q330 655 341 749 M366 527 C313 601 316 611 310 683 M302 638 Q287 713 304 700 M297 744 Q282 778 226 824 M265 670 Q251 694 221 714',null,line,1);
   c.restore();
-  path(c,cat?'M411 378 Q397 415 410 441 L416 463 Q427 486 431 499 Q419 520 411 563 Q405 590 372 624 Q397 674 341 683':'M416 387 Q397 423 423 464 Q433 512 422 552 L413 566',null,ink,1.3)
+  path(c,cat?'M411 378 Q397 415 410 441 L416 463 Q427 486 431 499 Q419 520 411 563 Q405 590 372 624 Q397 674 341 683':'M418 399 C396 434 409 457 424 468 Q431 510 422 552 L413 566',null,ink,1.3)
  }
  function base(c,body,data,p){
+  if(data?.i===0){
+   c.drawImage(body,0,0)
+   const pair=max(p.clap||0,p.shy||0)
+   for(let j=0;j<2;j++){
+    const amount=(p.i||0)===j&&p.wave>.002?p.wave:pair
+    if(amount<=.002)continue
+    c.save();if(j){c.translate(1024,0);c.scale(-1,1)}
+    c.drawImage(data.coat.back,180,310);c.restore()
+   }
+   return
+  }
   if(!data||data.i===1||!(p.wave>.002)){c.drawImage(body,0,0);return}
   const right=p.i===1,i=data.i,shift=ease((p.wave-.018)/.122);
   c.save();
@@ -279,42 +290,129 @@
    'M365 410 L366 401 L376 400 L382 395 L395 399 L406 405 L401 424 Q400 454 417 476 L429 504 L414 507 L404 516 L410 585 Q418 600 367 622 Q386 667 328 681 L310 636 L273 622 Q255 674 255 641 Q246 627 289 594 L321 544 L340 525 L332 504 L354 489 L332 469 L370 436 L363 425 L374 418Z'
   ][i];
   c.save();c.clip(new Path2D(layer));c.drawImage(img,0,0);c.restore();
-  const art=document.createElement('canvas');art.width=466;art.height=472;
+  const art=document.createElement('canvas');art.width=i===1?1024:466;art.height=i===1?546:472;
   if(i===1)art.getContext('2d').drawImage(img,0,0);
   const back=document.createElement('canvas');
-  if(i!==1){back.width=270;back.height=605;const b=back.getContext('2d');b.translate(-180,-310);hair(b,i);b.setTransform(1,0,0,1,0,0);fadeLocks(b,i)}
-  return {z,art,back}
+  back.width=270;back.height=605;const b=back.getContext('2d');
+  if(i===1)teaLocks(b);
+  else{b.translate(-180,-310);hair(b,i);b.setTransform(1,0,0,1,0,0);fadeLocks(b,i)}
+  return {z,art,back,...(i===0?dragonArt(img,c):{})}
  }
- function lining(c,i,alpha,art){
-  c.save();c.globalAlpha*=alpha;
-  if(i===1){
-   const border='M354 405 L393 420 Q374 456 399 491 L410 508 Q417 543 401 590 Q386 665 347 736 Q317 788 272 847 Q224 878 203 801 Q197 748 234 722 Q272 698 253 642 Q243 618 272 600 Q331 549 321 489 Q337 470 354 405Z';
-   c.save();c.clip(new Path2D(border));
-   c.fillStyle=grad(c,257,556,388,598,['#a4381e','#cd4d25','#b24425','#8e2e1c','#43171b']);c.fillRect(178,385,253,503);
-   // The rear layer of hair falls past the shoulder. Tapered shadows follow
-   // the direction of the strand all the way down, behind the lifted cuff.
-   function curl(d,a,b,tilt,colors){
-    path(c,d,grad(c,a,579,b,579+tilt,colors),'#74271c',1.45)
-   }
-   const deep=['#7a2419','#b53f21','#c85934','#8e2e1b','#621c17'];
-   const copper=['#8c311f','#c24927','#f47843','#c9532b','#852218'];
-   curl('M395 398 C327 477 319 573 230 657 Q291 598 336 534 Q285 620 258 733 Q295 647 362 580 Q404 506 395 398Z',282,374,62,deep);
-   curl('M373 509 C379 588 224 677 268 841 Q271 797 296 752 Q310 664 341 617 Q320 676 319 720 Q332 651 377 601 Q406 558 402 467Z',271,382,48,deep);
-   curl('M382 408 C309 500 328 570 270 604 Q320 595 342 513 Q321 584 272 637 C350 603 358 495 382 408Z',287,342,22,copper);
-   curl('M293 560 C223 650 265 749 202 774 Q227 773 252 730 L250 751 Q256 641 293 560Z',239,286,28,copper);
-   curl('M381 498 C397 599 195 636 221 793 Q231 834 268 846 Q218 787 274 714 C332 641 392 582 381 498Z',290,349,55,copper);
-   path(c,'M363 559 C319 641 255 642 236 755 Q258 680 332 608 Q357 583 363 559 M350 476 Q337 560 299 587 Q327 550 350 476 M292 742 Q293 679 368 605 Q324 654 292 742','#f5955b92');
-   path(c,'M284 689 Q344 639 368 584 M317 630 Q378 568 379 532 M302 715 Q316 623 383 593 M280 622 Q353 579 362 474 M274 819 Q275 774 294 728',null,'#71251cca',1.25);
-   path(c,'M311 638 Q360 600 376 553 M352 533 Q365 492 365 469 M279 689 Q224 743 248 822',null,'#ffb67d9a',1.45);
-   c.restore();
-   // Wisp that crosses in front of the sleeve.
-   path(c,'M393 460 Q453 504 407 590 Q366 659 387 680 Q369 674 375 628 Q326 691 290 758 C306 704 445 560 393 460',grad(c,370,567,409,595,['#72201a','#d3532a','#f98549','#b63720','#641c14']),'#732012');
-   path(c,'M370 639 Q403 592 409 551 Q392 602 370 639','#ffbc7aab');
-  }
+ // The silver pauldron, cloth and forearm are three different pieces.
+ // Anchor the clavicle in the original atlas. The armband travels along
+ // the humerus, while the hanging fold can fall behind the elbow.
+ function dragonArt(img,z){
+  function layer(w,h){const a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d')}
+  const collar=layer(120,190);
+  collar.drawImage(img,-346,-290);
+  const fade=collar.createLinearGradient(0,50,0,72)
+  fade.addColorStop(0,'#000');fade.addColorStop(.35,'#000');fade.addColorStop(1,'#0000');
+  collar.globalCompositeOperation='destination-in';collar.fillStyle=fade;collar.fillRect(0,0,120,148)
+  // Keep the foreground curl and the neckline on top of the inside edge.
+  collar.globalCompositeOperation='source-over';
+  collar.translate(-346,-290);
+  collar.clip(new Path2D('M421 366 L440 322 L466 310 V473 L425 472 C402 455 401 424 416 400 C403 394 408 377 421 366Z'));
+  collar.drawImage(img,0,0);
+  // Soften only the colour boundary above the inner fold. The overlying
+  // strand and the edge of the bodice stay crisp.
+  const skin=layer(45,60)
+  skin.drawImage(img,-393,-344)
+  const blend=skin.createRadialGradient(22,16,2,22,16,21)
+  blend.addColorStop(0,'#000');blend.addColorStop(1,'#0000')
+  skin.globalCompositeOperation='destination-in';skin.fillStyle=blend;skin.fillRect(0,0,45,60)
+  const band=layer(80,102);
+  band.translate(-356,-403);
+  band.clip(new Path2D('M371 410 Q375 407 380 413 L390 417 L392 421 Q396 421 400 429 L405 434 Q408 450 419 464 L413 493 L409 492 L409 487 L401 489 L397 484 L385 485 L382 480 L374 479 L366 480 Q374 454 371 410Z'));
+  band.drawImage(img,0,0);
+  // Cut out the single silk fold below the armlet. Its upper edge stays
+  // hidden underneath the arm and its lower outline is the original hem.
+  const cloth=layer(170,213);cloth.translate(-250,-449);
+  cloth.clip(new Path2D('M365 470 L413 478 C406 510 406 559 388 598 Q371 584 359 583 Q351 576 354 553 Q329 530 305 525 Q349 499 365 470Z'));
+  cloth.drawImage(img,0,0);
+  z.clearRect(193,292,248,423);z.save();z.clip(new Path2D('M368 463 Q368 523 341 558 Q363 565 384 586 Q399 542 393 465Z'));z.drawImage(cloth.canvas,238,446);z.restore()
+  return {collar:collar.canvas,band:band.canvas,skin:skin.canvas,fold:cloth.canvas}
+ }
+ function dragonUpper(c,data,ex,ey,stance){
+  const {coat}=data
+  const dz=(ey-369)/197,dx=(ex-344)/197;
+  c.save();
+  c.translate(395,369);c.transform(1,0,dx,dz,0,0);c.translate(-395,-369);
+  // A single trailing fold stays behind the elbow as it swings in.
+  c.drawImage(coat.z,193,292);
+  // Inverse-map the clavicle so its contour meets the original line
+  // even when the projected upper arm becomes shorter during a wave.
+  const anchor=(x,y)=>[x-dx*(y-369)/dz,369+(y-369)/dz]
+  const arm=new Path2D()
+  arm.moveTo(...anchor(395,344))
+  arm.bezierCurveTo(...anchor(385,357),...anchor(382,378),371,406)
+  arm.bezierCurveTo(361,435,357,459,346,486)
+  arm.bezierCurveTo(335,518,321,541,324,567)
+  arm.bezierCurveTo(325,593,361,594,365,567)
+  arm.bezierCurveTo(370,542,379,518,387,487)
+  arm.bezierCurveTo(396,458,399,431,...anchor(415,393))
+  arm.lineTo(...anchor(429,370));arm.lineTo(...anchor(428,336));arm.closePath()
+  c.save()
+  const light=grad(c,351,432,402,446,['#eebec9','#fbe0e0','#ffebe9','#ffedec','#f6cbd1','#cb8e9e']);
+  c.fillStyle=light;c.fill(arm);
+  c.lineWidth=1.56;c.strokeStyle='#875664';c.stroke(arm);
+  c.clip(arm);
+  const glow=c.createRadialGradient(...anchor(402,361),1,...anchor(402,361),61)
+  glow.addColorStop(0,'#ffe8e7e8');glow.addColorStop(1,'#ffe9e900')
+  c.fillStyle=glow;c.fillRect(347,307,91,143)
+  path(c,'M331 456 L407 465 L392 495 Q369 479 337 482Z','#a25d7c47');
+  path(c,'M343 477 Q362 478 384 486 Q360 487 342 517Z','#ce7a872f');
+  path(c,'M355 506 Q345 526 339 554 Q343 520 355 506Z','#fffbf970');
+  path(c,'M359 563 Q362 533 378 500 Q362 544 365 569 Q350 584 335 578Z','#c771803b');
+  c.restore();
+  // A bias-cut silk panel gathers toward the upper arm on the lift.
+  // The fold and the silver trim share the same moving coordinate system.
+  const pull=ease((stance-.075)/.58)
+  const edgeY=526-43*pull,edgeX=293+51*pull;
+  const fabric=new Path2D()
+  fabric.moveTo(349,460)
+  fabric.bezierCurveTo(339,487,edgeX+10,edgeY-24,edgeX,edgeY)
+  fabric.bezierCurveTo(edgeX+15,edgeY-7,354,edgeY+20-17*pull,382,edgeY+34-19*pull)
+  fabric.quadraticCurveTo(406,500,392,457);fabric.closePath()
+  c.save();c.clip(fabric)
+  const shade=grad(c,edgeX,edgeY,389,edgeY+22,['#b3a2ca','#e6dcf2','#fff9ff','#daccdf','#fdf7ff','#e1d6ef','#a793bf'])
+  c.fillStyle=shade;c.fill(fabric)
+  c.save();c.globalAlpha=.74;c.translate(351,467);c.transform(1-.42*pull,0,-.035+.21*pull,.83-.41*pull,0,0)
+  c.drawImage(coat.fold,250-365,449-471);c.restore()
+  path(c,'M337 468 Q361 476 398 489 L401 454 L345 451Z','#8b729771')
+  path(c,'M349 473 Q361 500 369 556 Q351 507 349 473 M379 472 Q379 496 395 546 Q386 504 384 473Z','#9075af44')
+  path(c,'M346 476 Q348 499 334 555 Q342 501 346 476 M375 478 Q380 493 380 553 L368 486Z','#fffaffbd')
+  c.restore();c.lineWidth=1.3;c.strokeStyle='#786289';c.stroke(fabric)
+  c.translate(374,451);c.transform(1.1,0,-.065,1,0,0);c.drawImage(coat.band,-36,-55);
+  c.restore()
+  c.drawImage(coat.skin,393,344);c.drawImage(coat.collar,346,290)
+ }
+ // The radius and ulna make unequal curves. The flexor side is full
+ // just below the elbow and the tendons converge under the wrist guard.
+ function dragonForearm(c,L){
+  const side=limit((L-75)/95),w=21+1.7*side;
+  c.beginPath();c.moveTo(-12,L+1)
+  c.bezierCurveTo(-12,L*.77,-w-1,L*.47,-w,L*.23)
+  c.bezierCurveTo(-w,L*.09,-20,4,-19,-3)
+  c.bezierCurveTo(-18,-14,-11,-19,-2,-19)
+  c.bezierCurveTo(11,-20,18,-14,20,-3)
+  c.bezierCurveTo(21,7,w+2,L*.12,w+1,L*.24)
+  c.bezierCurveTo(w,L*.51,12,L*.76,12,L+1)
+  c.closePath();
+  c.fillStyle=grad(c,-w,0,w,0,['#eab0b9','#f9d3d4','#ffe7e5','#ffefed','#ffebea','#f8d3d7','#e2a4ad']);c.fill();
+  c.lineWidth=1.56;c.strokeStyle=grad(c,0,-19,0,28,['#91586746','#975c6789','#865461']);c.stroke();
+  c.save();c.clip();
+  const blush=c.createRadialGradient(-8,0,0,-8,0,51);
+  blush.addColorStop(0,'#e9909463');blush.addColorStop(1,'#ffc0bb00')
+  c.fillStyle=blush;c.fillRect(-29,-20,59,76);
+  c.scale(1,L/187);
+  path(c,'M-26 0 Q-10 22 -16 78 L-24 118Z','#af5d752c');
+  path(c,'M13 18 Q24 50 13 98 Q20 51 13 18','#fff9f69d');
+  path(c,'M-13 9 Q-4 14 5 11 Q-5 17 -13 9 M7 10 L11 8 L8 10','#b665755c');
+  path(c,'M-20 126 Q0 124 19 120 L13 181 L-16 180Z','#bd71851e');
   c.restore()
  }
  const ease=t=>limit(t)**2*(3-2*limit(t));
- function greeting(c,data,u,fl,still,age){
+ function greeting(c,data,u,fl,right,age){
   const {i,p:q,cuff}=data,{s:[sx,sy],rest:[rx,ry],up:[ux,uy],wrist:[hx,hy]}=coats[i];
   const {tones,edge,rad}=sockets[i],[wx,wy]=q.w;
   const k=ease(u),mid=4*k*(1-k),ready=ease((u-.68)/.32);
@@ -332,7 +430,7 @@
   const X=sx-4*k+arm*1.4,Y=sy-9*k+arm*1.5;
   // The shoulder leads, then the elbow floats clear of the ribcage.
   // Lift through depth so the open hand never sweeps out at waist level.
-  const drift=i===1?17:20,lead=ease(u+.11*mid);
+  const drift=[15,17,20][i],lead=ease(u+.11*mid);
   const ex=rx+(ux-rx-drift)*lead+mid*4+arm*5.8,ey=ry+(uy-ry+3)*lead-mid*14-arm*4.3+1.2*wind;
   const a0=atan2(sx-rx,ry-sy),a1=atan2(X-ex,ey-Y);
   const za=Math.hypot(ex-X,ey-Y)/Math.hypot(sx-rx,ry-sy);
@@ -341,82 +439,46 @@
   const length=(base+(high-base)*k)*(1-(i===1?.34:.43)*mid);
   const r=rad+([17.3,20.8,20][i]-rad)*k;
   c.save();c.lineJoin=c.lineCap='round';
-  if(i===1)lining(c,i,ease(u/.14),data.coat.art);
-  c.save();c.globalAlpha*=ease((u-.018)/.122);c.translate(X,Y);c.rotate(a1);c.scale(1,za);c.rotate(-a0);c.translate(-sx,-sy);
-  // A continuous undersleeve fills the shadow between each fabric fold.
-  if(i===1)path(c,'M362 383 Q348 506 302 596 Q335 632 377 604 C402 558 402 512 412 484 Q431 426 411 382 Q382 337 362 383Z',grad(c,337,462,414,487,['#b18b76','#fef0e4','#f9eade','#d2ac9a','#ad7b62']),'#804539');
+  let nearHem;
+  if(i===0)dragonUpper(c,data,ex,ey,u);
+  else if(i===1)nearHem=teaSleeve(c,data,ex,ey,k,right,true);
   else{
-   const curve=i?'M382 355 C375 375 373 398 373 412 Q387 428 398 415 Q404 391 423 373 Q423 332 403 335 Q385 337 382 355Z':'M382 357 C375 378 373 405 372 427 Q380 462 408 446 Q406 404 423 373 Q423 332 403 335 Q385 337 382 357Z';
+   c.save();c.globalAlpha*=ease((u-.018)/.122);c.translate(X,Y);c.rotate(a1);c.scale(1,za);c.rotate(-a0);c.translate(-sx,-sy);
+   const curve='M382 355 C375 375 373 398 373 412 Q387 428 398 415 Q404 391 423 373 Q423 332 403 335 Q385 337 382 355Z';
    path(c,curve,grad(c,364,420,414,423,[q.edge,q.light,q.glint,q.light,'#f7d3d0']),grad(c,392,334,395,418,['#a7757300','#a7757350','#a67575']),1.15);
-  }
-  if(i!==1){
-   const silk=i?['#9273b5','#e3cdee','#fff7f4','#d7c3ed','#af98cb']:['#9881b1','#dcd2f0','#fffffe','#dcd1ec','#a995be'];
-   path(c,i?'M372 418 C360 461 325 499 323 547 Q334 582 375 554 L405 451 L398 418Z':'M370 435 C363 480 323 505 318 562 Q330 602 368 576 Q382 496 411 454Z',grad(c,334,502,391,521,silk),i?'#745893':'#75658a');
+   const silk=['#9273b5','#e3cdee','#fff7f4','#d7c3ed','#af98cb'];
+   path(c,'M372 418 C360 461 325 499 323 547 Q334 582 375 554 L405 451 L398 418Z',grad(c,334,502,391,521,silk),'#745893');
    path(c,'M374 468 Q352 514 337 527 Q342 506 374 468 M375 495 Q353 527 347 558 Q364 516 375 495','#fff9ffe0')
-  }
-  if(i!==1){
    // The silk turns over at the sleeve opening and hangs from the elbow.
-   const edge=i?'#755287':'#847093';
-   const lining=grad(c,291,542,355,598,i?['#8165a1','#e5cfe9','#fff7f0','#c3abd9','#896dae']:['#8775ae','#e6d7f2','#fffaff','#c7b6dd','#927db0']);
-   const turn=i?'M328 520 C311 578 241 602 255 652 Q269 629 301 644 C333 662 362 650 366 606 L373 537Z':'M347 501 Q267 536 284 568 Q294 599 267 629 C311 604 341 637 369 609 Q400 581 386 521Z';
+   const edge='#755287';
+   const lining=grad(c,291,542,355,598,['#8165a1','#e5cfe9','#fff7f0','#c3abd9','#896dae']);
+   const turn='M328 520 C311 578 241 602 255 652 Q269 629 301 644 C333 662 362 650 366 606 L373 537Z';
    path(c,turn,lining,edge);
-   if(i)path(c,'M256 649 Q269 623 309 645 Q357 669 367 604',null,'#ffe4b6',2);
-   else path(c,'M273 624 C314 604 340 635 368 607 Q386 586 386 576',null,'#fffafd',2.2);
-  }
-  c.drawImage(data.coat.z,193,292);
-  // The source sleeve is split at the elbow. Reconstruct the exposed
-  // upper arm in front of the hanging cape and under the jeweled seam.
-  if(i!==1){
+   path(c,'M256 649 Q269 623 309 645 Q357 669 367 604',null,'#ffe4b6',2);
+   c.drawImage(data.coat.z,193,292);
+   // Restore the cloth from the jeweled seam to the moving elbow.
    c.save();c.globalAlpha*=ease((u-.04)/.28);
-   const shape=i===0?
-    'M368 446 C363 481 339 519 327 557 C315 590 361 596 366 566 Q381 512 403 457 Z':
-    'M352 441 C349 475 341 506 331 540 C318 578 369 581 371 550 Q383 497 402 453 Z';
-   const shade=i===0?['#dfacb9','#f9d4d7','#ffe9e9','#f8d4d8','#d99ca6']:['#ab87c2','#d3bada','#fff7ff','#e6d8ea','#a88ab4'];
-   path(c,shape,grad(c,341,511,382,526,shade),i?'#755786':'#955969',1.12);
+   const shape='M352 441 C349 475 341 506 331 540 C318 578 369 581 371 550 Q383 497 402 453 Z';
+   const shade=['#ab87c2','#d3bada','#fff7ff','#e6d8ea','#a88ab4'];
+   path(c,shape,grad(c,341,511,382,526,shade),'#755786',1.12);
    c.save();c.clip(new Path2D(shape));
-   if(i===0){
-    path(c,'M356 475 L409 484 L412 448 L353 437Z','#cc718443');
-    path(c,'M354 519 Q372 476 384 483 Q364 499 353 536Z','#fffbf758');
-   }else{
-    path(c,'M356 489 Q386 509 384 496 Q387 526 377 558 Q373 505 356 489 M330 548 Q345 514 375 511 Q350 524 330 548','#8b72b967')
-   }
+   path(c,'M356 489 Q386 509 384 496 Q387 526 377 558 Q373 505 356 489 M330 548 Q345 514 375 511 Q350 524 330 548','#8b72b967')
    c.restore();
    // Repaint only the upper armband. The heavy folds fall behind the arm.
-   c.clip(new Path2D(i===0?'M363 400 H430 V472 Q418 492 407 483 L399 479 L390 472 L377 476 L368 473 L349 486Z':'M341 396 H418 V480 L426 515 L412 510 L386 495 L371 492 L359 481 L332 475Z'));
+   c.clip(new Path2D('M341 396 H418 V480 L426 515 L412 510 L386 495 L371 492 L359 481 L332 475Z'));
    c.drawImage(data.coat.z,193,292);
    c.restore();
-   if(i===0){
-    c.save();c.globalAlpha*=ease((u-.04)/.28);
-    // A curved underside keeps the metalwork wrapped around the biceps.
-    path(c,'M363 449 Q381 451 397 470 L405 483 Q382 471 361 470Z',grad(c,365,449,392,478,['#9a86ad','#f2edf9','#fffaf7','#d1c5e5']),'#887099',1.12);
-    path(c,'M364 453 Q385 458 399 478 M361 465 Q375 465 393 474 M374 452 L365 467 M385 459 L377 469 M395 468 L388 474',null,'#a993ba',1.2);
-    path(c,'M362 469 Q384 470 403 482',null,'#fffafa',1);
-    c.restore()
-   }
+   c.restore();
   }
-  if(i===1){
-   path(c,'M380 455 Q394 479 386 539 Q396 505 399 463Z M366 542 Q374 561 386 557 L374 585Z','#fff9eca8');
-   path(c,'M386 453 Q402 478 384 545 M376 551 Q385 564 390 536',null,'#a2756357',1.05);
-  }
-  c.restore();
-  c.save();
-  if(i===1){
-   c.clip(new Path2D('M383 331 L431 321 L434 400 L393 436 L348 410 Q370 347 383 331Z'));
-   c.drawImage(data.coat.art,0,0)
-  }
-  c.restore();
   c.save();c.translate(ex,ey);c.rotate(ang);
-  const g=grad(c,-r,0,r,0,tones);
-  c.beginPath();c.moveTo(-12,length);
-  c.bezierCurveTo(-12,length*.67,-r-5,length*.34,-r,0);
-  c.bezierCurveTo(-r,-r*1.29,r,-r*1.29,r,0);
-  c.bezierCurveTo(r+7,length*.29,13,length*.68,12,length);
-  c.closePath();c.fillStyle=g;c.fill();c.lineWidth=1.3;c.strokeStyle=grad(c,0,-r,0,36,[edge+'9c',edge+'8a',edge,edge]);c.stroke();
-  if(!i){
-   path(c,'M-17 3 Q-15 38 -16 58 Q-18 31 -8 -2Z','#ee9b9940');
-   path(c,'M9 -3 Q21 26 13 75 Q16 25 9 -3Z','#fffdf9b0');
-   path(c,'M-11 13 Q-5 10 4 15',null,'#c479795e',1);
-  }else{
+  if(!i)dragonForearm(c,length);
+  else{
+   const g=grad(c,-r,0,r,0,tones);
+   c.beginPath();c.moveTo(-12,length);
+   c.bezierCurveTo(-12,length*.67,-r-5,length*.34,-r,0);
+   c.bezierCurveTo(-r,-r*1.29,r,-r*1.29,r,0);
+   c.bezierCurveTo(r+7,length*.29,13,length*.68,12,length);
+   c.closePath();c.fillStyle=g;c.fill();c.lineWidth=1.3;c.strokeStyle=grad(c,0,-r,0,36,[edge+'9c',edge+'8a',edge,edge]);c.stroke();
    path(c,'M-22 2 Q-11 9 -5 36 L-14 20 Q-16 48 -12 79 L-7 53 Q-12 27 11 10 Q-6 27 -9 5Z',i===1?'#95593840':'#7757a343');
    path(c,'M-19 8 Q-11 21 -10 46 M6 8 Q-6 17 -7 31 M15 9 Q23 39 13 68',null,edge+'87',1.05);
    path(c,'M-3 8 Q16 19 11 53 Q24 22 -3 8Z','#fffafbaa')
@@ -469,7 +531,8 @@
    }
    c.restore();
   }
-  if(u<.12){c.save();c.globalAlpha*=1-ease(u/.12);c.clip(new Path2D(sockets[i].seam));c.drawImage(still,146,534);c.restore()}
+  nearHem?.();
+  if(i===2&&u<.12){c.save();c.globalAlpha*=1-ease(u/.12);c.clip(new Path2D(sockets[i].seam));c.drawImage(right?data.right:data.still,146,534);c.restore()}
   c.restore()
  }
  // Palm rims ease together at the fingertips. The curved recess below the
@@ -556,82 +619,159 @@
   const px=512+drift+a*cos(roll)-b*sin(roll);
   return {ex,ey,xW:j?1024-px:px,yW:y0-42+a*sin(roll)+b*cos(roll),turn:turn-side*roll,k,u,shy,press,bend0}
  }
- // The hanging cape is behind the elbow. Cover the distance from the
- // existing shoulder trim to the moving elbow even during the turn in.
- function reachElbow(c,data,ex,ey,k){
-  const i=data.i,rig=sockets[i],skin=!i;
-  const [sx,sy]=[[378,461],[362,469],[373,469]][i],r=rig.rad+2.6*k;
-  const length=Math.hypot(ex-sx,ey-sy)
-  c.save();c.translate(sx,sy);c.rotate(atan2(sx-ex,ey-sy));
-  c.scale(1,length/100);
-  const edge=skin?'#9f6a78':rig.edge
-  const d=new Path2D()
-  d.moveTo(-21,-3);d.bezierCurveTo(-27,26,-r,77,-r,100);
-  d.bezierCurveTo(-r,116,r,116,r,100);d.bezierCurveTo(r+1,79,25,39,22,-3);d.closePath()
-  c.fillStyle=grad(c,-25,20,24,20,skin?['#d597a9','#f3c3cb','#ffe6e6','#ffeded','#e3a4ae']:rig.tones)
-  c.fill(d);c.lineWidth=1.3;c.strokeStyle=edge;c.stroke(d);c.clip(d)
-  if(skin){
-   path(c,'M-27 -7 L27 -8 L24 24 Q-2 14 -25 27Z','#a5678155')
-   path(c,'M9 28 Q18 48 11 92 Q14 60 9 28','#fffdfe77')
-  }else{
-   path(c,'M-24 7 Q0 35 22 8 L21 15 Q11 29 9 58 L11 24 Q0 34 -10 22 Q-18 46 -10 74 Q-21 61 -20 22Z M19 63 Q-5 84 -22 80 Q5 87 19 63',i===1?'#9b564846':'#653e8559')
-   path(c,'M-11 76 Q3 88 24 50 Q8 89 -11 76 M2 25 L6 32 L-3 62Z','#fffffba2')
-  }
+ // Claude's bell is part of the upper sleeve. The lining replaces the
+ // resting embroidery and ruffle before the moving piece is painted.
+ // Cache the narrow area of hair revealed by the moving sleeve. Feather
+ // below the old hem so the longer curls stay in the original artwork.
+ function teaLocks(c){
+  c.save();c.translate(-180,-310);c.lineJoin=c.lineCap='round'
+  // Cover just the hanging sleeve, keeping the original dress and side curls.
+  // Taper the replacement locks below the shoulder to match the skirt seam.
+  const root=grad(c,238,601,381,644,['#b6452c','#d05431','#89251e','#65231c','#96301d']);
+  path(c,'M352 404 L397 421 L395 477 Q415 538 384 598 Q390 640 370 696 Q321 759 264 856 Q228 843 213 809 C174 754 235 682 246 629 Q325 598 338 516 Q315 508 328 484 Q338 481 352 404Z',root);
+  path(c,'M375 409 Q297 487 330 567 Q350 618 226 677 C331 624 280 594 315 556 Q327 516 351 423Z',grad(c,309,486,365,505,['#78291c','#f47d4f','#c34827','#862217']),'#7b2b20');
+  path(c,'M373 429 C336 495 383 491 336 575 Q380 517 370 472 Q395 535 344 604 Q381 584 353 642 Q383 608 393 561 L401 516Z','#80221c');
+  path(c,'M383 476 C454 626 260 617 278 821 Q257 748 320 658 Q286 679 263 740 C266 627 365 641 383 476Z',grad(c,280,629,349,680,['#7e291e','#ec7442','#fa8d57','#b34426','#72231c']),'#732723',1.4);
+  path(c,'M381 518 Q390 570 345 610 Q373 577 381 518 M320 658 Q365 602 380 582 Q355 624 320 658','#7e20198a');
+  path(c,'M377 563 Q364 596 333 624 Q361 602 377 563','#ffd393ba');
+  path(c,'M237 675 C199 724 169 816 248 857 Q212 827 231 770 Q221 830 277 845 Q223 822 273 721 Q222 754 237 675Z',grad(c,189,766,264,793,['#8a2e23','#ea7544','#b24829','#a73723','#70221c']),'#70261f',1.25);
+  path(c,'M214 760 Q202 799 228 835 Q211 802 214 760','#8e311eab');
+  path(c,'M351 483 C346 603 234 577 209 741 Q219 718 246 700 C206 766 216 836 294 865 Q218 787 310 686 Q377 611 351 483Z',grad(c,238,624,340,678,['#7d2d20','#b24629','#f57644','#fc9862','#b63e27','#672416']),'#74241e',1.45);
+  path(c,'M347 555 Q328 639 243 704 Q332 658 347 555 M266 688 Q214 776 265 826 Q225 766 266 688 M338 609 Q335 637 300 665 Q330 633 338 609','#79211289');
+  path(c,'M269 668 Q319 604 319 600 Q305 629 269 668 M236 747 Q221 774 243 815 Q230 772 236 747 M340 563 Q341 617 286 671 Q337 611 340 563','#ffcc92a3');
+  path(c,'M353 525 Q344 601 274 658 M313 619 Q250 655 226 711 M367 613 Q321 670 296 729 M271 689 C220 744 226 808 270 849',null,'#7f322460',1.3);
+
+  // Fine strands crossing the shaded mass preserve the printed hair contour.
+  path(c,'M354 531 C359 685 179 701 256 818 C221 798 195 726 302 639 Q344 601 354 531Z',grad(c,226,695,262,715,['#6e231f','#ab3b25','#e66339','#9b3220']),'#70261b',1.18);
+  path(c,'M375 569 C379 682 210 735 259 833 Q227 755 326 664 Q353 635 375 569Z',grad(c,307,648,330,667,['#b6432f','#ff9a66','#df5835','#8b2c1a']),'#65201a',1.16);
+  path(c,'M351 592 Q343 630 283 680 Q347 631 351 592 M237 728 Q213 781 252 810 Q216 763 237 728','#ffa77393');
+  path(c,'M394 462 C482 630 257 645 273 795 C212 722 414 621 394 462Z',grad(c,314,608,384,650,['#7c261f','#9d311b','#dc602f','#f58148','#82291d']),'#76271a',1.4);
+  path(c,'M343 654 Q422 568 398 490 Q418 549 382 616 M268 778 Q269 719 321 683 Q280 717 268 778','#7e251c');
+  path(c,'M400 573 Q405 614 321 700 Q385 629 400 573','#fe975b98');
+  path(c,'M404 553 Q406 606 322 689 M401 568 Q392 608 345 649 M276 722 Q308 675 340 629 M261 678 Q313 636 325 617',null,'#631f195e',1.14);
+  path(c,'M271 779 Q257 748 302 698 Q257 737 271 779 M378 610 Q407 569 398 515 Q403 565 378 610','#ffad65ac');
+
+  path(c,'M389 558 Q407 621 314 680 Q253 722 280 813 C214 730 331 662 355 637 Q382 610 389 558Z',grad(c,285,676,332,716,['#682320','#b94527','#ec7348','#af3d21','#692020']),'#73221c',1.2);
+  path(c,'M306 677 C386 613 381 568 388 568 Q388 616 306 677 M276 715 Q259 754 277 794 Q250 748 276 715','#f89868ac');
+  path(c,'M394 554 Q427 603 341 665 C291 700 262 754 309 815 Q258 792 282 724 Q298 690 333 660 Q401 601 394 554Z',grad(c,305,682,330,709,['#60211e','#e9663c','#d45736','#68231e']),'#702119',1.3);
+  path(c,'M355 644 C295 677 227 746 302 837 Q229 794 257 728 Q272 692 355 644Z',grad(c,262,709,295,729,['#7a2318','#f67c4b','#c04729','#72201d']),'#76241c',1.2);
+  path(c,'M340 655 Q215 731 281 802 M393 598 Q391 618 347 655 M380 630 Q376 647 323 690',null,'#ffb083a8',1.45);
   c.restore()
-  // The original armband hides the shoulder end of this segment.
-  if(i!==1){
-   c.save()
-   c.clip(new Path2D(skin?'M356 406 H418 L414 483 L395 475 L386 471 L373 474 L351 481Z':'M334 416 H426 V509 L393 493 L372 494 L357 483 L327 476Z'))
-   c.drawImage(data.coat.z,193,292)
-   c.restore()
-   if(skin){
-    path(c,'M359 460 Q382 462 400 477 L400 483 Q384 470 357 466Z',grad(c,359,465,397,476,['#a88cbc','#fffaff','#c2b4d4']),'#967a98',1)
-    path(c,'M362 463 Q382 466 397 478',null,'#fff',1.05)
-   }
+  c.save();c.globalCompositeOperation='destination-in';
+  c.fillStyle=grad(c,0,370,0,506,['#000','#000b','#0000']);c.fillRect(0,0,270,605);c.restore()
+ }
+ function teaSleeve(c,data,ex,ey,k,right,wave=false){
+  const {art,z}=data.coat;
+  const [sx,sy]=wave?coats[1].s:[383,410];
+  const [rx,ry]=wave?coats[1].rest:[330,624];
+  const d=Math.hypot(ex-sx,ey-sy);
+  // Measure the projected length after the width change, keeping both
+  // endpoints fixed when the sleeve compresses.
+  const width=1-(wave?.04:.13)*k,dx=(sx-rx)*width,dy=ry-sy;
+  const height=Math.sqrt(max(1,d*d-dx*dx))/dy;
+  const a=atan2(sx-ex,ey-sy)-atan2(dx,dy*height);
+  c.drawImage(data.coat.back,180,310)
+  function toCloth(){
+   c.translate(ex,ey);c.rotate(a);c.scale(width,height);c.translate(-rx,-ry);
+  }
+  c.save();toCloth();
+  const silk=grad(c,316,501,392,523,['#986558','#d6b0a0','#fff2e8','#f4ddd1','#d1ab9c','#9d675a']);
+  path(c,'M356 402 Q352 438 342 484 Q347 497 338 525 L306 594 L294 625 Q335 656 371 632 C371 582 401 543 401 512 Q397 489 411 466 L422 411Z',silk,'#733f3c',1.25);
+  path(c,'M403 455 C387 476 398 487 383 509 Q384 496 377 469 Q400 442 398 431 M381 513 Q376 560 346 591 Q353 587 351 572 M356 623 Q382 583 392 544 Q374 570 370 580','#9e635344');
+  path(c,'M372 518 Q369 558 344 583 Q365 552 372 518 M403 478 Q400 502 391 513 Q399 509 395 490','#fff9ef');
+  path(c,'M353 583 Q381 546 384 509 M369 546 Q361 578 338 594 M391 503 Q391 520 374 551',null,'#ac78733f',1.2);
+  // The embroidered flounce hangs below the joint as the arm folds.
+  const fall=wave?1:1+.53*k;
+  c.translate(0,600);c.scale(1,fall);c.translate(0,-600);
+  path(c,'M262 626 Q262 671 322 671 Q356 693 377 659 Q356 617 342 609 Q299 598 262 626Z',grad(c,266,625,377,662,['#d3a69a','#84504c','#a96f62','#73423c','#e5c4b3']),'#773e3e',1.3)
+  c.save();c.beginPath();c.rect(186,598,262,100);c.clip();
+  c.drawImage(z,193,292);c.restore();
+  c.translate(0,600);c.scale(1,1/fall);c.translate(0,-600);
+  c.beginPath();c.rect(186,292,262,308);c.clip();c.drawImage(z,193,292);
+  c.restore();
+  c.save();
+  // Preserve each side's own shoulder cape and face-framing lock.
+  const lock=right?
+   'M388 418 L417 416 Q391 464 421 539 L412 535 C376 499 375 449 388 418Z':
+   'M392 417 L415 414 Q395 468 423 542 L417 537 Q375 487 392 417Z';
+  c.clip(new Path2D('M373 359 L438 360 L425 398 L416 420 L389 432 L342 410 L373 359Z '+lock));
+  if(right){c.translate(1024,0);c.scale(-1,1)}
+  c.drawImage(art,0,0);c.restore();
+  // The lowered forearm is inside the same bell. Bring its near lip
+  // forward until the forearm turns up and covers the lip itself.
+  if(k>=.29)return
+  return ()=>{
+   c.save();toCloth();c.globalAlpha*=1-ease((k-.018)/.272);
+   c.translate(0,600);c.scale(1,fall);c.translate(0,-600);
+   c.clip(new Path2D('M248 627 Q287 597 326 551 L369 538 L379 682 H248Z'))
+   c.drawImage(z,193,292);c.restore()
   }
  }
 
+ function geminiElbow(c,data,ex,ey,k){
+  const rig=sockets[2],sx=373,sy=469,r=rig.rad+2.6*k;
+  const length=Math.hypot(ex-sx,ey-sy)
+  c.save();c.translate(sx,sy);c.rotate(atan2(sx-ex,ey-sy));
+  c.scale(1,length/100);
+  const d=new Path2D()
+  d.moveTo(-21,-3);d.bezierCurveTo(-27,26,-r,77,-r,100);
+  d.bezierCurveTo(-r,116,r,116,r,100);d.bezierCurveTo(r+1,79,25,39,22,-3);d.closePath()
+  c.fillStyle=grad(c,-25,20,24,20,rig.tones)
+  c.fill(d);c.lineWidth=1.3;c.strokeStyle=rig.edge;c.stroke(d);c.clip(d)
+  path(c,'M-24 7 Q0 35 22 8 L21 15 Q11 29 9 58 L11 24 Q0 34 -10 22 Q-18 46 -10 74 Q-21 61 -20 22Z M19 63 Q-5 84 -22 80 Q5 87 19 63','#653e8559')
+  path(c,'M-11 76 Q3 88 24 50 Q8 89 -11 76 M2 25 L6 32 L-3 62Z','#fffffba2')
+  c.restore()
+  // The original armband hides the shoulder end of this segment.
+  c.save()
+  c.clip(new Path2D('M334 416 H426 V509 L393 493 L372 494 L357 483 L327 476Z'))
+  c.drawImage(data.coat.z,193,292)
+  c.restore()
+ }
+
  function paired(c,data,p,j,still){
-  const {i,p:q,cuff,hand}=data,rig=sockets[i],[wx,wy]=q.w;
+  const {i,p:q,cuff}=data,rig=sockets[i],[wx,wy]=q.w;
   const {ex,ey,xW,yW,turn,k,u,shy,bend0,press}=pairPose(data,p,j);
   const dir=atan2(ex-xW,yW-ey),length=Math.hypot(xW-ex,yW-ey);
   const {tones,edge}=rig,r=rig.rad+2.6*k;
   c.lineJoin=c.lineCap='round';
-  if(i===1)sleeve(c,i,rig,shy?ex:rig.el[0],shy?ey:rig.el[1],still);
-  // The original cape contains hair across the path of the elbow.
-  // Keep that seam behind the upper arm for the whole lift and return.
-  if(u<.25){
-   c.save();c.globalAlpha*=1-ease((u-.08)/.17);c.clip(new Path2D(rig.seam));
-   c.drawImage(still,146,534);c.restore()
+  let nearHem;
+  if(i===0)dragonUpper(c,data,ex,ey,u);
+  else if(i===1)nearHem=teaSleeve(c,data,ex,ey,k,j);
+  else{
+   // Keep the original cape seam behind the arm on lift and return.
+   if(u<.25){
+    c.save();c.globalAlpha*=1-ease((u-.08)/.17);c.clip(new Path2D(rig.seam));
+    c.drawImage(still,146,534);c.restore()
+   }
+   geminiElbow(c,data,ex,ey,k);
   }
-  reachElbow(c,data,ex,ey,k);
   c.save();c.translate(ex,ey);c.rotate(dir);
-  const shape=new Path2D();
-  shape.moveTo(-12,length+2);
-  shape.bezierCurveTo(-13,length*.64,-r-4,length*.38,-r,0);
-  shape.bezierCurveTo(-r,-1.19*r,r,-1.19*r,r,0);
-  shape.bezierCurveTo(r+4,length*.32,13,length*.78,12,length+2);
-  shape.closePath();
-  c.fillStyle=grad(c,-r,0,r,0,tones);c.fill(shape);
-  c.strokeStyle=grad(c,0,-r,0,29,[edge+'6a',edge+'a8',edge]);c.lineWidth=1.31;c.stroke(shape);
-  c.save();c.clip(shape);
-  if(!i){
-   path(c,'M-19 3 Q-16 38 -13 62 Q-18 21 -7 1 M11 10 Q17 38 14 78 L20 17Z','#da8c984f');
-   path(c,'M-10 12 Q-5 16 7 13',null,'#bc685855',1.04);
-   path(c,'M9 18 Q15 41 11 94 Q19 28 9 18','#fff7f2c9')
-  }else{
+  if(i===0)dragonForearm(c,length);
+  else{
+   const shape=new Path2D();
+   shape.moveTo(-12,length+2);
+   shape.bezierCurveTo(-13,length*.64,-r-4,length*.38,-r,0);
+   shape.bezierCurveTo(-r,-1.19*r,r,-1.19*r,r,0);
+   shape.bezierCurveTo(r+4,length*.32,13,length*.78,12,length+2);
+   shape.closePath();
+   c.fillStyle=grad(c,-r,0,r,0,tones);c.fill(shape);
+   c.strokeStyle=grad(c,0,-r,0,29,[edge+'6a',edge+'a8',edge]);c.lineWidth=1.31;c.stroke(shape);
+   c.save();c.clip(shape);
    path(c,'M-24 1 Q-9 10 -4 42 L-6 21 Q-15 31 -15 59 Q-17 31 -24 1 M-9 5 Q-4 22 15 6 Q5 20 8 32 Q-2 24 -9 5',i===1?'#95593845':'#69539e52');
    path(c,'M-16 5 Q-12 8 -5 29 M-13 43 Q-9 31 5 18 M19 9 Q16 31 18 46',null,edge+'88',1.03);
    path(c,'M3 5 Q11 18 11 51 Q20 13 3 5','#fffdfaaa')
+   c.restore()
   }
-  c.restore();c.restore();
+  c.restore();
   // Fold the hanging fabric over the near edge of the moving elbow.
   // Preserve a single connected opening as the arm turns up.
-  c.save();c.translate(ex,ey);c.globalAlpha*=ease((u-.18)/.52);
-  const silk=i===0?['#9b8bb7','#ebdff6','#fffaff','#daccf0']:i===1?['#956e60','#ead2c3','#fff4e9','#efdbca']:['#a28ac4','#d9c5ef','#f8eeff','#d0bbe2'];
-  path(c,'M-19 -27 Q-29 -1 -15 12 Q1 30 23 6 Q14 27 2 29 Q-13 29 -25 15 Q-33 1 -19 -27Z',grad(c,-26,8,17,28,silk),i===1?'#9c7568':'#816a98',1.11);
-  path(c,'M-21 -17 Q-24 15 -4 17 Q9 22 20 11',null,i===2?'#fada97':'#fffbf9',1.98);
-  c.restore();
+  if(i){
+   c.save();c.translate(ex,ey);c.globalAlpha*=ease((u-.18)/.52);
+   const silk=i===1?['#956e60','#ead2c3','#fff4e9','#efdbca']:['#a28ac4','#d9c5ef','#f8eeff','#d0bbe2'];
+   path(c,'M-19 -27 Q-29 -1 -15 12 Q1 30 23 6 Q14 27 2 29 Q-13 29 -25 15 Q-33 1 -19 -27Z',grad(c,-26,8,17,28,silk),i===1?'#9c7568':'#816a98',1.11);
+   path(c,'M-21 -17 Q-24 15 -4 17 Q9 22 20 11',null,i===2?'#fada97':'#fffbf9',1.98);
+   c.restore();
+  }
   c.save();c.translate(xW,yW);
   const roll=dir-bend0;
   c.save();c.rotate(turn);
@@ -641,7 +781,14 @@
   if(!shy){c.rotate(dir);c.scale(1,min(1,length/[86,146,132][i]));c.rotate(-dir)}
   if(!shy&&i===2){c.rotate(dir);c.translate(0,-7*k);c.rotate(-dir)}
   c.rotate(roll);c.translate(-wx,-wy);c.drawImage(cuff,146,534);
+  if(i===1){
+   // Gold piping closes the foreshortened top of the buttoned cuff.
+   path(c,'M292 642 Q320 643 346 668 L340 683 Q311 656 285 661Z',grad(c,287,650,341,671,['#ac7461','#f8dcc6','#fff3e3','#d9b09c','#b07964']),'#925d4b',1.15);
+   path(c,'M292 646 Q319 646 344 671 M289 656 Q311 652 341 678',null,'#ca9355',1.12);
+   path(c,'M298 650 Q307 648 317 654',null,'#fffbed',2);
+  }
   c.restore();
+  nearHem?.();
  }
  function draw(c,data,p){
   const {p:q,i,hand,cuff}=data,rig=sockets[i];
@@ -655,12 +802,12 @@
    const theta=-clap*2.17+.07*beat-1.79*shy+.67*air*(1-busy)+swing;
    const still=j?data.right:data.still;
    c.save();if(j){c.translate(1024,0);c.scale(-1,1)}
-   if(wave>.002){greeting(c,data,wave,flutter,still,p.waveAge);c.restore();continue}
+   if(wave>.002){greeting(c,data,wave,flutter,j,p.waveAge);c.restore();continue}
    if(busy>.003){paired(c,data,p,j,still);c.restore();continue}
    const idle=limit((.017-Math.abs(theta))/.014);
    if(idle>=1){c.drawImage(still,146,534);c.restore();continue}
    const L=Math.hypot(wx-x,wy-y),bend0=atan2(x-wx,wy-y),ang=bend0+theta;
-   
+
    const ex=x-(i===2?4:8)*(clap+shy);
    const ey=y+14*(clap+shy);
    const {tones,edge,rad:r}=rig;
@@ -689,7 +836,7 @@
     path(c,'M6 15 Q20 31 16 48 L12 23Z','#fff8f2a8');
     path(c,'M-14 -1 Q-10 6 -2 8 Q-8 15 -6 26 M2 9 Q15 12 17 25',null,i===2?'#8c6b9a87':'#a7786987',.94);
     path(c,'M-19 8 Q-19 29 -14 64 L-11 31 Q-17 29 -19 8Z',i===2?'#bea5d44a':'#a9735962')
-   
+
    }
    // Relaxed, side-on fingers open as the wrist rolls to face camera.
    const f=limit(busy/.79),k=f*f*(3-2*f);

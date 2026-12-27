@@ -106,12 +106,14 @@ function create(i){
      const phrase=[[.408,.75,1.105],[.422,.762,1.122],[.393,.712,1.068]][id-21];
      let pulse=0,bounce=0;
      for(let n=0;n<3;n++){
-      const elapsed=a-phrase[n],duration=[.116,.128,.13][n];
-      const close=sat((elapsed+duration)/duration);
-      const strike=close*close*(1.425-.425*close);
-      const release=sat((elapsed-.024)/[.155,.152,.17][n]);
-      pulse=max(pulse,strike*(1-release*(1.65-.65*release)));
-      bounce+=bell(elapsed,.031,.045)*(n===2?.7:1)
+      // Let the hands accelerate into the beat. Give the fabric a few
+      // more frames to settle as the wrists ease back out to the next arc.
+      const elapsed=a-phrase[n],close=sat(1+elapsed/.100);
+      const strike=close*close*(1.26-.26*close);
+      const rebound=n<2?phrase[n+1]-phrase[n]-.128:.162;
+      const release=sat((elapsed-.028)/rebound);
+      pulse=max(pulse,strike*(1-release)**2);
+      bounce+=bell(elapsed,.032,.048)*(n===2?.7:1)
      }
      p.clapAge=a;p.clapPressure=pulse;p.clapKick=bounce;
      beat=lift*bounce;

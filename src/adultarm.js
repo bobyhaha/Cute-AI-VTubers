@@ -542,77 +542,73 @@
   if(i===2&&u<.12){c.save();c.globalAlpha*=1-ease(u/.12);c.clip(new Path2D(sockets[i].seam));c.drawImage(right?data.right:data.still,146,534);c.restore()}
   c.restore()
  }
- // Side view of two opposed palms. Keep the fingertips stacked over the
- // wrist even as the hand cups. Only the thumb peeks past the index.
- function profile(c,q,f,bend){
-  const v=(a,b)=>a+(b-a)*f
-  const shape=new Path2D()
+ // The ulnar edge faces the camera. The fingers obscure one another in
+ // profile. Look slightly across the back of the nearer hand and into the
+ // farther one. In these local coordinates +x always points into the clap.
+ function profile(c,q,open,bend,near){
   const base=(x,y)=>[x*cos(bend)-y*sin(bend),x*sin(bend)+y*cos(bend)]
-  shape.moveTo(...base(-12.6,17))
-  shape.bezierCurveTo(...base(-12.6,1),-14,-14,v(-15,-17),-28)
-  function curve(...points){
-   const xy=[]
-   for(let n=0;n<6;n++)xy.push(v(points[n],points[n+6]))
-   shape.bezierCurveTo(...xy)
+  const d=new Path2D()
+  // The palm opens last on the rebound. The pads stay relaxed on approach.
+  const curl=open*2,knuckle=near?-5:-.5
+  d.moveTo(...base(-12.6,17))
+  d.bezierCurveTo(...base(-12.6,1),knuckle-3,-11,knuckle-2,-22)
+  d.bezierCurveTo(knuckle-1,-31,knuckle-1,-39,knuckle,-44)
+  // Short little finger on the outside, followed by the ring finger.
+  d.bezierCurveTo(knuckle+1.4,-49,knuckle+2,-60,knuckle+5,-66)
+  d.quadraticCurveTo(knuckle+6,-68,knuckle+8,-68)
+  d.bezierCurveTo(knuckle+9.4,-75,knuckle+10,-83,knuckle+13+curl,-85)
+  d.quadraticCurveTo(knuckle+14+curl,-86,knuckle+16+curl,-85)
+  // The middle fingertip leads the curve. Only a sliver of the index
+  // appears behind it. The two pads line up on the impact plane.
+  d.bezierCurveTo(16+curl,-89,16+curl,-92,19+curl,-92)
+  d.bezierCurveTo(22+curl,-92,22+curl,-89,21.5+curl,-84)
+  d.bezierCurveTo(25+curl,-83,24+curl,-78,24+curl,-76)
+  d.bezierCurveTo(23+curl,-64,23,-55,23,-48)
+  const thumb=ease(open/.89)*(near?.36:.94)
+  d.bezierCurveTo(23,-45,23,-42,23,-38)
+  d.bezierCurveTo(23+4*thumb,-38-6*thumb,23+4*thumb,-37-17*thumb,23+10*thumb,-36-17*thumb)
+  d.bezierCurveTo(23+15*thumb,-35-16*thumb,23+11*thumb,-33-8*thumb,23+10*thumb,-31-3*thumb)
+  d.bezierCurveTo(23+8*thumb,-22,18+2*thumb,-15,15,-10)
+  d.bezierCurveTo(11,-5,...base(12.6,2),...base(12.6,17))
+  c.fillStyle=grad(c,knuckle,-57,25,-52,[q.edge,q.light,q.glint,q.light,q.edge]);c.fill(d)
+  c.save();c.clip(d)
+  // Contact shadow belongs on the rear hand only.
+  if(!near){
+   c.save();c.globalAlpha*=ease(1-4*open)
+   c.fillStyle=grad(c,5,-42,22,-42,[q.dark+'00',q.dark+'50',q.ink+'98'])
+   c.fillRect(5,-96,22,100);c.restore()
   }
-  curve(-16,-37,-16,-43,-16,-48,   -18,-38,-17,-44,-17,-48)
-  // Pinky, ring, middle and index
-  curve(-16,-54,-16,-60,-16,-64,   -17,-54,-18,-60,-18,-64)
-  curve(-16,-69,-10,-70,-10,-64,   -18,-69,-12,-70,-12,-64)
-  curve(-10,-61,-10,-57,-9,-54,   -12,-61,-11,-57,-10,-54)
-  curve(-9,-63,-9,-75,-9,-79,      -10,-63,-10,-75,-10,-79)
-  curve(-9,-85,-3.5,-86,-3.5,-79,  -10,-86,-3.5,-86,-3.5,-79)
-  curve(-3.5,-72,-3,-65,-2,-62,   -3,-72,-3,-65,-2,-62)
-  curve(-2,-71,-3,-82,-3,-88,      -2,-71,-3,-82,-3,-88)
-  curve(-4,-95,4,-95,4,-88,        -4,-95,4,-95,4,-88)
-  curve(4,-82,4,-76,6,-69,         4,-82,4,-76,6,-69)
-  curve(6,-75,6,-79,6.5,-82,       6,-75,7,-79,7,-82)
-  curve(7,-88,14,-88,14,-81,       8,-89,15,-88,15,-81)
-  curve(14,-74,14,-62,14,-54,      15,-74,14,-62,14,-54)
-  const thumb=ease((f-.16)/.67)
-  const u=(a,b)=>a+(b-a)*thumb
-  shape.bezierCurveTo(14,-48,14,-43,14,-40)
-  shape.bezierCurveTo(u(14,15),-40,u(14,16),u(-39,-47),u(14,18),u(-38,-51))
-  shape.bezierCurveTo(u(14,21),u(-37,-57),u(14,26),u(-36,-54),u(14,25),u(-35,-48))
-  shape.bezierCurveTo(u(14,23),u(-34,-40),u(14,25),-32,u(13,18),-22)
-  shape.bezierCurveTo(v(12,15),-15,...base(12.6,-4),...base(12.6,17))
-  const skin=grad(c,v(-16,-18),-44,v(15,24),-35,[q.edge,q.light,q.glint,q.light,q.edge])
-  c.fillStyle=skin;c.fill(shape)
-  c.save();c.clip(shape)
-  const facing=grad(c,4,-41,15,-41,['#fff5ed00',q.edge+'53',q.dark+'b3'])
-  c.save();c.globalAlpha*=(1-f)*.84;c.fillStyle=facing;c.fillRect(4,-90,21,97);c.restore()
-  const heel=grad(c,-3,-25,-3,12,[q.edge+'00',q.dark+'a4'])
-  path(c,'M-21 -42 C-12 -15 4 -9 26 -32 L29 21 H-30Z',heel)
-  const pad=c.createRadialGradient(13,-24,0,13,-24,23)
-  pad.addColorStop(0,q.dark+'3a');pad.addColorStop(1,q.edge+'00')
-  c.fillStyle=pad;c.fillRect(-16,-52,54,56)
-  function line(x,y,u,w,a,b){
-   const d=new Path2D()
-   d.moveTo(x,y);d.quadraticCurveTo(u,w,a,b)
-   d.quadraticCurveTo(u-1.85,w+.25,x-.3,y)
-   c.fillStyle=q.ink+'d6';c.fill(d)
+  c.fillStyle=grad(c,-7,-15,3,5,[q.light+'00',q.edge+'73',q.dark+'95'])
+  c.fillRect(-31,-15,54,42)
+  path(c,'M-25 3 Q-6 -9 7 -7 Q11 -7 16 -18 L20 20 H-27Z',q.dark+'44')
+  path(c,'M-9 -13 Q-4 -16 1 -17 Q-7 -13 -9 -9 M3 -9 Q9 -11 11 -15 Q9 -10 3 -9',q.ink+'44')
+  path(c,'M-9 -48 Q-1 -29 5 -28 Q0 -28 -6 -34 M-9 -32 Q0 -19 5 -21 Q-2 -20 -8 -26',q.dark+'55')
+  // The dividers taper toward the knuckles. No finger splay or gaps.
+  function fold(x,y,u,v,a,b){
+   const crease=new Path2D()
+   crease.moveTo(x,y);crease.quadraticCurveTo(u,v,a,b)
+   crease.quadraticCurveTo(u-1.6,v,x-.9,y-.3)
+   c.fillStyle=q.ink+'bd';c.fill(crease)
   }
-  // Taper each division before the crease, leaving the palm uncluttered.
-  line(v(-9,-10),-54,-9,-47,-8,-40)
-  line(-2,-62,-2,-52,-1,-44)
-  line(6,-69,6,-55,5,-44)
+  fold(knuckle+8.3,-68,knuckle+7,-55,knuckle+5,-43)
+  fold(knuckle+16.4+curl,-85,knuckle+12,-63,knuckle+12,-47)
+  fold(21.9+curl,-84,18,-65,18,-53)
+  c.save();c.translate(knuckle,0)
+  path(c,'M4 -59 Q4 -66 7 -66 L6 -60 Q5 -58 4 -59', '#fffaf3b8',q.dark+'91',.62)
+  path(c,'M0 -43 Q2 -45 5 -43 Q1 -44 0 -42 M7 -53 Q8 -55 11 -54 Q8 -54 7 -53',q.ink+'69')
+  path(c,'M3 -38 Q8 -41 9 -38 Q6 -39 3 -36 M2 -52 L4 -56 L3 -51Z','#fffaf4ba')
+  c.restore()
+  if(near){
+   path(c,'M7 -39 Q2 -27 2 -20 Q1 -26 7 -39 M14 -42 Q11 -34 10 -26 Q9 -35 14 -42 M0 -41 Q5 -44 7 -41 Q3 -42 0 -39 M8 -44 Q13 -47 15 -44 Q12 -45 8 -42',q.dark+'8a')
+  }else{
+   path(c,'M11 -37 Q17 -36 21 -30 Q16 -35 11 -35 M5 -23 Q11 -26 15 -23 Q11 -25 5 -23',q.dark+'9b')
+  }
   c.save();c.globalAlpha*=thumb
-  path(c,'M16 -41 Q9 -36 8 -24 Q10 -35 17 -37 M-16 -39 Q-10 -39 -4 -36 Q-12 -43 -16 -39',q.dark+'86')
-  line(15,-39,8,-34,8,-21)
-  path(c,'M24 -51 Q21 -50 20 -46 Q21 -48 24 -46','#fff9f3a3')
-  path(c,'M18 -43 Q20 -41 23 -43',null,q.ink+'4a',.75)
-  c.restore()
-  path(c,'M-15 -24 Q-10 -30 -13 -44 Q-9 -31 -5 -22 Q-11 -21 -15 -24',q.dark+'42')
-  path(c,'M-12 -29 Q-8 -26 -5 -27 Q-9 -25 -12 -29 M-5 -14 Q2 -11 6 -15 Q3 -11 -5 -14',q.ink+'4b')
-  path(c,'M-13 -47 Q-9 -48 -5 -45 Q-9 -46 -13 -47 M9 -20 Q10 -28 15 -31 Q11 -27 9 -20','#fffafb9d')
-  for(const [x,y] of [[v(-16,-18),-64],[v(-9,-10),-79],[-2,-88],[v(7,8),-82]]){
-   c.save();c.translate(x,y)
-   path(c,'M1 1 Q2 -5 5 -3 Q3 -3 1 1 M1 4 L1 10 L3 3Z','#fffaf5bf')
-   path(c,'M1 8 Q2 5 1 1 Q1 2 1 8',q.dark+'86')
-   c.restore()
-  }
-  c.restore()
-  c.strokeStyle=q.ink;c.lineWidth=1.23;c.stroke(shape)
+  fold(23.6,-38,19,-32,18,-24)
+  path(c,'M23 -37 Q20 -26 15 -19 Q24 -28 23 -37',q.dark+'88')
+  path(c,'M28 -45 Q30 -50 33 -51 Q31 -48 28 -45','#fff9f3bd')
+  c.restore();c.restore()
+  c.strokeStyle=q.ink;c.lineWidth=1.18;c.stroke(d)
  }
  // A separate relaxed curl for the bashful pose. The fingertips turn into
  // the palm in order, with the thumb across the first two joints.
@@ -644,17 +640,17 @@
    const xW=min(wx+(tx-wx)*(1-(1-u)**1.66),512-reach-24*(1-ease((u-.54)/.43)));
    return {ex,ey,xW,yW,turn,k,u,shy,press:0,bend0}
   }
-  // Both hands share one height, orientation and distance from the centre.
-  // The change in beat amplitude and a small common bounce supply the recoil.
+  // The nearer wrist follows a slightly lower arc. Drive both palms along
+  // the same screen-space axis, with a small overlap in projection only.
   const age=p.clapAge??-1,closing=age>1.16;
-  const press=age<0?ease(((p.contact||0)-.12)/.75):limit((p.clapPressure||0)*1.09);
+  const press=age<0?ease(((p.contact||0)-.12)/.75):limit(p.clapPressure||0);
   const kick=p.clapKick||0,spread=1-press;
   const chin=[283,267,286][i]+5*(p.pitch||0)+6*(p.bow||0)-3*(p.accent||0);
   const lull=ease((age-.58)/.16),settle=ease((age-.97)/.18);
-  const travel=55-3*lull-5*settle;
-  const tx=498-travel*spread,ty=chin+100+spread*(4+4*settle)+1.5*kick;
-  const ex1=[364,361,366][i]-3*spread+2*kick;
-  const ey1=[523,516,520][i]+spread*6+3.5*kick;
+  const travel=58-4*lull-6*settle;
+  const tx=493.5-(travel+side*6)*spread,ty=chin+100+side*(.5+1.2*spread)+spread*(3+3*settle)+2*kick;
+  const ex1=[364,361,366][i]-8*spread+2*kick;
+  const ey1=[523,516,520][i]+spread*7+4*kick+side*1.7;
   const ex=x+(ex1-x)*k-(closing?53:52)*mid,ey=y+(ey1-y)*k+mid*(closing?19:9);
   const rise=PI+bend0,lift=u*.84+k*.16+mid*(closing?-.047:.012);
   const startLength=Math.hypot(x-wx,wy-y),finalLength=Math.hypot(tx-ex1,ty-ey1);
@@ -662,11 +658,17 @@
   const angle=rise+(atan2(tx-ex1,ey1-ty)-rise)*lift;
   // Finish turning both palms before the first strike. Keep them
   // parallel on every rebound, until the elbows drop back to rest.
-  const turn=((rise-.1)*(1-lift)+mid*(closing?-.13:.18))*(1-ease((u-.77)/.2));
-  const reach=94*max(0,sin(turn))+max(0,cos(turn))*(18+12*spread*k);
-  const x0=min(ex+sin(angle)*length-5*mid,512-reach-20*mid+4*k);
+  const tilt=ease((u-.77)/.2);
+  const turn=((rise-.1)*(1-lift)+mid*(closing?-.13:.18))*(1-tilt)
+    +side*tilt*(.168-.088*spread+.022*kick);
+  // Sweep the wrists around the outside of the fingertips' turning arc.
+  // Otherwise the new profile brushes its partner as the hands roll through
+  // horizontal on the way up and again on the way down.
+  const free=ex+sin(angle)*length-5*mid;
+  const track=394+(tx-394)*ease((u-.64)/.35);
+  const x0=free+(track-free)*ease((u-.34)/.27);
   const y0=ey-cos(angle)*length;
-  const drift=3*(p.yaw||0)*k;
+  const drift=(3*(p.yaw||0)+5-4*kick+2*press)*k;
   return {ex,ey,xW:x0-side*drift,yW:y0,turn,k,u,shy,press,bend0}
  }
  // Claude's bell is part of the upper sleeve. The lining replaces the
@@ -845,14 +847,14 @@
   c.save();c.translate(xW,yW);
   const roll=dir-bend0;
   c.save();c.rotate(turn);
-  if(shy)tucked(c,q);else profile(c,q,(1-press)*k,dir+PI-turn);
+  if(shy)tucked(c,q);else profile(c,q,(1-press)*k,dir+PI-turn,j);
   c.restore();
   if(!shy){
    // The inner ruffles fold toward the forearm before the palms meet.
    // Keep the outer trim and the attachment at the wrist full size.
    const fold=ease((press-.48)/.48)*k;
    if(fold>0){
-    const edge=11+32*(1-fold)
+    const edge=15+28*(1-fold)
     const rim=new Path2D()
     rim.moveTo(-165,-100);rim.lineTo(edge+5,-100);rim.lineTo(edge,-9)
     rim.quadraticCurveTo(edge+1,7,edge-4,16)
@@ -862,7 +864,7 @@
    }
    // Foreshorten the sleeve along the same axis as the moving arm.
    c.rotate(dir);c.scale(1,min(1,length/[86,146,132][i]))
-   if(i===2)c.translate(0,-7*k)
+   if(i===2)c.translate(0,-1.5*k)
    c.rotate(-dir)
   }
   c.rotate(roll);c.translate(-wx,-wy);

@@ -661,7 +661,8 @@
   const kick=p.clapKick||0,spread=1-press;
   const chin=[283,267,286][i]+5*(p.pitch||0)+6*(p.bow||0)-3*(p.accent||0);
   const lull=ease((age-.58)/.16),settle=ease((age-.97)/.18);
-  const travel=58-4*lull-6*settle;
+  // Allow clearance for the rounder thumb when Gemini reopens.
+  const travel=58+(i===2?4:0)-4*lull-6*settle;
   const tx=493.5-(travel+side*6)*spread,ty=chin+100+side*(.5+1.2*spread)+spread*(3+3*settle)+2*kick;
   const ex1=[364,361,366][i]-8*spread+2*kick;
   const ey1=[523,516,520][i]+spread*7+4*kick+side*1.7;
@@ -895,6 +896,104 @@
   c.restore()
  }
 
+ // Gemini's palms turn from a three-quarter view to the little-finger
+ // edge. Keep the contact plane in the same place as the other two rigs.
+ function geminiPalm(c,q,open,bend,near){
+  const wrist=(x,y)=>[x*cos(bend)-y*sin(bend),x*sin(bend)+y*cos(bend)]
+  const turn=ease(open),curl=1.26*turn
+  const little=(near?-4:-1)-1.4*turn,ring=7-(near?2.5:0)-.38*turn
+  const thumb=ease((open-.12)/.82)*(near?.78:.93)
+  const hand=new Path2D()
+  hand.moveTo(...wrist(-12,16))
+  hand.bezierCurveTo(...wrist(-12,3),little-5,-10,little-4,-22)
+  hand.bezierCurveTo(little-3,-31,little-1,-35,little,-44)
+  // Round each pad separately. The middle finger leads by half a nail.
+  hand.bezierCurveTo(little+1.6,-54,ring-6.3,-69,ring,-67)
+  hand.bezierCurveTo(ring+.3,-76,ring+.5,-87,13+curl*.8,-85)
+  hand.bezierCurveTo(14+curl,-93.5,19+curl,-94,20+curl,-85)
+  hand.bezierCurveTo(24.4+curl,-84,24+curl,-77,24+curl,-71)
+  hand.bezierCurveTo(24+curl,-59,23,-52,23,-42)
+  // Keep a rounded thumb as it turns behind the palm, rather than
+  // shortening it in both dimensions until it becomes a spike.
+  hand.bezierCurveTo(23+4*thumb,-42-6*thumb,23+5*thumb,-41-11*thumb,23+9*thumb,-41-11*thumb)
+  hand.bezierCurveTo(23+15*thumb,-40-11*thumb,23+12*thumb,-32-4*thumb,23+10*thumb,-29)
+  hand.bezierCurveTo(22+8*thumb,-21,18+thumb,-15,15,-10)
+  hand.bezierCurveTo(11,-4,...wrist(12,3),...wrist(12,16))
+  c.fillStyle=grad(c,little-4,-42,26,-39,['#f4c7d0','#ffe9e6','#fff4ef','#ffe9e2','#f5c2c3'])
+  c.fill(hand)
+  c.save();c.clip(hand)
+  if(!near){
+   c.save();c.globalAlpha*=ease(1-4*open)
+   c.fillStyle=grad(c,6,-42,24,-42,[q.dark+'00',q.dark+'54',q.ink+'99'])
+   c.fillRect(6,-95,24,100);c.restore()
+  }
+  c.save();c.rotate(bend)
+  c.fillStyle=grad(c,0,-13,0,6,[q.dark+'00','#e6a8b268','#ad6c929c'])
+  c.fillRect(-36,-13,71,40)
+  c.restore()
+  // Show the knuckles on the near hand, the base of the thumb on the far one.
+  if(near){
+   path(c,'M-9 -40 Q-3 -45 2 -41 Q-3 -43 -9 -36 M2 -43 Q8 -47 12 -43 Q8 -45 2 -41 M6 -38 Q2 -22 0 -18 Q1 -31 6 -38 M16 -37 Q11 -25 10 -21 Q10 -30 16 -37',q.dark+'82')
+   path(c,'M-3 -44 Q1 -50 4 -45 Q0 -47 -3 -44 M6 -46 Q10 -50 13 -46 Q9 -48 6 -46','#fff9f5dc')
+  }else{
+   path(c,'M0 -40 Q6 -36 14 -36 Q8 -35 0 -38 M1 -28 Q6 -30 12 -26 Q6 -28 1 -27 M-8 -21 Q-6 -17 4 -15 Q-4 -15 -8 -21',q.dark+'98')
+  }
+  function crease(x,y,a,b,u,v){
+   const d=new Path2D()
+   d.moveTo(x,y);d.quadraticCurveTo(a,b,u,v)
+   d.quadraticCurveTo(a-1.8,b,x-1,y-.2)
+   c.fillStyle=grad(c,x,y,u,v,[q.ink+'dc',q.ink+'92',q.ink+'32']);c.fill(d)
+  }
+  crease(ring+.4,-67,ring-1.4,-54,little+7,-44)
+  crease(13.4+curl*.8,-85,12,-63,ring+5,-46)
+  crease(20.5+curl,-85,18,-66,17,-48)
+  c.save();c.translate(little,0)
+  path(c,'M1.7 -59 Q2.5 -65 5.6 -65 L4.7 -59 Q3 -57 1.7 -59','#fffaf3bf',q.dark+'87',.58)
+  path(c,'M1 -50 Q3 -52 6 -50 Q3 -51 1 -49 M9 -57 Q12 -59 15 -57 Q11 -58 9 -56 M18 -59 Q21 -60 23 -58 Q20 -60 18 -58',q.ink+'63')
+  c.restore()
+  c.save();c.globalAlpha*=thumb
+  path(c,'M23 -42 Q20 -37 18 -23 Q21 -31 25 -36 Q22 -34 23 -42',q.dark+'98')
+  crease(23.4,-42,19,-34,18,-24)
+  path(c,'M26 -45 Q29 -51 32 -50 L30 -45 Q28 -44 26 -45','#fff7eebb')
+  c.restore();c.restore()
+  c.strokeStyle='#81495d';c.lineWidth=1.12;c.stroke(hand)
+ }
+
+ // The old ruffle included a piece of the resting wrist. Replace just its
+ // opening, in forearm coordinates, so the hand can pivot inside the lining.
+ function geminiCuff(c,data,dir,length,bend0,press){
+  const fold=ease((press-.4)/.54)
+  function local(){
+   c.save();c.rotate(dir+PI);c.scale(1,min(1,length/132))
+  }
+  local()
+  // Retain the original piping, silk and gold bands below the frill.
+  c.save();c.clip(new Path2D('M-16 17 H16 L17 30 L39 87 V148 H-39 V87 L-17 30Z'))
+  c.rotate(-PI-bend0);c.translate(-data.p.w[0],-data.p.w[1])
+  c.drawImage(data.cuff,146,534);c.restore()
+  // The inside pleat closes as the wrists approach one another.
+  const lip=30-12*fold,h=-13+8*fold
+  const lining=grad(c,-30,-6,26,4,['#9571ac','#c9b6e3','#715584','#604470','#bfa7d9','#987bb1'])
+  path(c,`M-17 27 L-32 -7 Q-33 -13 -26 -14 Q-23 -19 -15 -17 Q-4 -14 4 -15 Q${lip-5} ${h-4} ${lip-3} ${h} Q${lip+1} ${h+1} ${lip+1} -1 L16 26 Q0 29 -16 26Z`,lining,'#785985',1.14)
+  path(c,'M-27 -13 Q-20 -11 -19 4 L-16 -15 L-23 -12 M-31 -8 Q-28 -10 -26 4 L-27 -9','#ede0ff9b')
+  path(c,`M10 -13 Q${lip-7} -4 ${lip-9} 0 Q${lip-8} -7 10 -13 M${lip-5} ${h-.5} L${lip-4} -3 L${lip} -4Z`,'#f3dfff6f')
+  c.restore()
+  // This front edge is painted last. It masks the base of the palm with
+  // a single shallow curve, even when the wrist bends across the frill.
+  return ()=>{
+   local()
+   const silk=grad(c,-29,4,26,14,['#b7a0ce','#e6d6f3','#fff5f1','#f3ddec','#fff9f0','#c4aed8'])
+   path(c,`M-32 -8 Q-29 -3 -20 -6 Q-14 -5 -13 -3 C-5 3 5 3 13 -3 Q${lip-3} -6 ${lip+1} -2 Q${lip+4} 5 17 26 Q-1 32 -17 26 Q-26 12 -32 -8Z`,silk,'#876991',1.02)
+   path(c,'M-29 -4 Q-18 12 -12 23 L-18 -5 Q-12 7 -5 24 L-9 -1 Q-4 5 2 23 L-2 1 Q-2 13 8 27 Q-4 29 -15 26Z','#987bb648')
+   path(c,'M-25 -4 Q-14 11 -11 22 L-16 -4 Q-12 15 -5 24 M-9 0 Q0 22 5 26 L0 1 Q2 14 11 24','#fffff6b8')
+   path(c,`M${lip} -1 Q${lip-7} 5 13 0 Q14 9 9 22 Q18 12 ${lip} -1Z`,'#82649e57')
+   path(c,'M-26 -4 Q-14 -6 -18 5 Q-17 -3 -26 -4 M-16 -2 Q-11 5 -9 16 Q-16 5 -16 -2 M2 4 Q7 6 8 19 L8 1 Q5 4 2 4','#966da33a')
+   path(c,'M-14 -3 Q-3 6 13 -3 M-17 24 Q0 30 17 24',null,'#c89669',.98)
+   path(c,'M-14 -2 Q-1 7 12 -2 M-14 24 Q-2 28 12 25',null,'#ffedc5',1.03)
+   c.restore()
+  }
+ }
+
  function paired(c,data,p,j,still){
   const {i,p:q,cuff}=data,rig=sockets[i],[wx,wy]=q.w;
   const {ex,ey,xW,yW,turn,k,u,shy,bend0,press}=pairPose(data,p,j);
@@ -947,6 +1046,13 @@
    c.restore();
   }
   c.save();c.translate(xW,yW);
+  if(i===2&&!shy){
+   const front=geminiCuff(c,data,dir,length,bend0,press)
+   c.save();c.rotate(turn)
+   geminiPalm(c,q,(1-press)*k,dir+PI-turn,j)
+   c.restore();front();c.restore()
+   return
+  }
   const roll=dir-bend0;
   c.save();c.rotate(turn);
   if(shy)tucked(c,q);else profile(c,q,(1-press)*k,dir+PI-turn,j);
@@ -966,16 +1072,13 @@
    }
    // Foreshorten the sleeve along the same axis as the moving arm.
    c.rotate(dir);c.scale(1,min(1,length/[86,146,132][i]))
-   if(i===2)c.translate(0,-1.5*k)
    c.rotate(-dir)
   }
   c.rotate(roll);c.translate(-wx,-wy);
   // Exclude the piece of the resting wrist baked into the two ruffles.
   // The turning wrist continues underneath the illustrated edge.
-  if(i&&!shy){
-   const mask=new Path2D(i===1?
-    'M253 762 L259 760 L264 756 Q271 766 279 767 L277 786 L244 776Z':
-    'M269 705 L276 704 L282 694 L292 702 L289 710 L292 713 L290 733 L255 716Z')
+  if(i===1&&!shy){
+   const mask=new Path2D('M253 762 L259 760 L264 756 Q271 766 279 767 L277 786 L244 776Z')
    mask.rect(146,534,265,400)
    c.save();c.clip(mask,'evenodd');c.drawImage(cuff,146,534);c.restore()
   }else c.drawImage(cuff,146,534);

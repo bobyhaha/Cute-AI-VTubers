@@ -90,7 +90,7 @@ function profile(path){
   return {runs,width:(last-first+1)/4,inner:(last+1)/4-24}
  }
  const tip=row(-78),stack=row(-71),base=row(-55),pad=row(-32)
- return {tip,stack,base,pad}
+ return {tip,stack,base,pad,thumb:row(-44)}
 }
 // Sample signed horizontal separation of the two profile shapes along each
 // shared row at twice the atlas resolution. 0 means the two shapes touch.
@@ -179,14 +179,17 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
       check(angle<.5&&level<4,'palm axes diverged or wrists uneven')
       check(stagger>3&&stagger<11,'expected a shallow depth offset')
       for(const {local} of palms){
-       const {tip,stack,base,pad}=profile(local)
+       const {tip,stack,base,pad,thumb}=profile(local)
        checkedHands++
        maxStack=Math.max(maxStack,stack.width)
        check(tip.runs===1&&stack.runs===1&&base.runs===1,'fingers splayed toward viewer')
        check(stack.width>8&&stack.width<23&&stack.width<pad.width*.9,'expected a tapered profile')
        check(base.width>15&&base.width<30&&pad.width>=20&&pad.width<42,'palm thickness')
        check(Math.abs(stack.inner-base.inner)<4,'fingertips curled away from impact plane')
-       if(joints[0].press<.1)openHands++
+       if(joints[0].press<.1){
+        openHands++
+        if(name==='Gemini')check(thumb.inner-base.inner>4,'thumb collapsed on release')
+       }
        if(seam>=32){
         pressedHands++
         check(Math.abs(base.inner-pad.inner)<2,'pad tilted away at impact')

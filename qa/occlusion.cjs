@@ -174,3 +174,43 @@ const assert=require('node:assert/strict');
   console.log('Gemini',kind,'sleeve frames per side',bottoms[0].length)
  }
 })()
+
+// Sample both sides of the actual wrist seam. The contact tests trace
+// the hand before the foreground pleats are laid across it. A bad mask
+// can still leave a triangular cut or a strip of skin over the cuff.
+;(async()=>{
+ const imgs=await full(),r=Divas.make(imgs[10],23,...imgs.slice(11,14))
+ const c=createCanvas(48,48).getContext('2d')
+ const m=Motion.create(0),o=opts(23)
+ let frames=0
+ for(let k=-30;k<=200;k++){
+  m.update(1/120,k/120,0,o,[[0,'clap']])
+  for(const side of [0,1]){
+   const {xW,yW,ex,ey,u}=AdultArms.pairPose(r.arms,m.p,side)
+   if(u<.999)continue
+   c.resetTransform();c.clearRect(0,0,48,48)
+   c.translate(24,24);c.scale(2,2)
+   c.rotate(-Math.atan2(xW-ex,ey-yW));c.translate(-xW,-yW)
+   if(side){c.translate(1024,0);c.scale(-1,1)}
+   AdultArms.draw(c,r.arms,m.p)
+   const pixels=c.getImageData(0,0,48,48).data
+   // Follow the gold edge in forearm coordinates at twice atlas scale.
+   const rim=[]
+   for(let col=14;col<=32;col++){
+    let y=6
+    while(y<48){
+     const i=4*(y*48+col)
+     assert(pixels[i+3]>=245,'open wrist at '+k)
+     if(pixels[i]-pixels[i+2]>48&&pixels[i+1]-pixels[i+2]>20)break
+     y++
+    }
+    rim.push(y/2-12)
+   }
+   const low=Math.min(...rim),high=Math.max(...rim)
+   assert(low>=-3&&high<=4&&high-low<=2,'broken cuff rim on wrist '+side+' at '+k)
+   frames++
+  }
+ }
+ assert(frames>=200)
+ console.log('Gemini clap wrist joins',frames)
+})()

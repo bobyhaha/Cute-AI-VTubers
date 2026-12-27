@@ -107,7 +107,7 @@
  }
  // Palm coordinates are local to the wrist. The little and ring fingers
  // curl in earlier than the index, including on the way back down.
- function palm(c,q,f,lean,i,soft){
+ function palm(c,q,f,lean,i,soft,flex){
   c.lineCap=c.lineJoin='round';
   const g=grad(c,-26,-32,23,-39,[q.dark,q.light,q.glint,q.light,q.edge]);
   const d=new Path2D(),a=atan2(sockets[i].el[0]-q.w[0],q.w[1]-sockets[i].el[1])-.12;
@@ -123,24 +123,35 @@
   const edge=(p0,p1,p2,x0,x1,x2)=>d.bezierCurveTo(...blend(p0,x0),...blend(p1,x1),...blend(p2,x2));
   d.moveTo(...blend([-13,8],off(13,-6)));
   edge([-10,-10],[-22,-14],[-21,-42],off(16,17),off(-9,28),off(-12,48));
-  const spread=.41+.37*f;
-  for(const [j,[base,h,dx,tip,w]] of [[-21,29,-12,4,3.9],[-11,41,-4,3,4.4],[0,45,0,3,4.7],[11,40,10,3,4.75]].entries()){
-   const x=base+5+dx*spread+lean*(j===0?3:1.4),y=-42-h*(.64+.36*f)-j;
-   const e=base+(j===0?10:11),b=-43-(j===0?1:j===3?-6:4);
+  // Knuckles are staggered. Each finger trails the palm by a different
+  // amount and closes at the outer part of the arc, pinkie first.
+  const web=[-40,-44,-46,-44,-36],shading=[];
+  for(const [j,[base,h,dx,tip,w]] of [[-21,30,-6,3.6,3.6],[-11,39,-2.7,3.3,4.24],[0,46,-.4,3.3,4.32],[11,40,3.6,3.5,4.3]].entries()){
+   const bend=flex?flex[j]:lean;
+   const x=base+5+dx*(.62+.38*f)+bend*[2.8,2.6,2.1,1.6][j];
+   const y=-42-h*(.62+.38*f)-j+(.5-.5*bend)*[5.7,3.8,1.55,.6][j];
+   const e=base+(j===0?10:11),b=web[j+1],curlX=[-2.6,-2,-1.55,-.54][j]-.61*bend;
+   shading.push([x,y]);
    const [u,v]=tips[j],curl=(3-j)*(i===1?1.6:3.4),knuckle=off([-14,-25,-36,-42][j],[62,66,72,49][j]);
-   edge([base-.6,-49],[x-w-1,y+tip+9],[x-w,y+tip],off([-17,-25,-33,-37][j],61),[u+4-curl,v-17],[u+2,v-5]);
-   edge([x-w+.4,y-2],[x+w-.2,y-2],[x+w,y+tip+.3],[u+3,v+2],[u-3,v+2],[u-5,v-5]);
-   edge([x+w-.2,y+11],[e-2,-52],[e,b],[u-6-curl,v-12],off([-24,-34,-40,-44][j],66),knuckle);
+   edge([base-.3,web[j]-6],[x-w+curlX-1,y+tip+10],[x-w,y+tip],off([-17,-25,-33,-37][j],61),[u+4-curl,v-17],[u+2,v-5]);
+   edge([x-w+.7,y-1.8],[x+w+.3,y-1.4],[x+w,y+tip+.3],[u+3,v+2],[u-3,v+2],[u-5,v-5]);
+   edge([x+w+curlX+.4,y+12],[e+.25,b-6],[e,b],[u-6-curl,v-12],off([-24,-34,-40,-44][j],66),knuckle);
   }
-  const thumb=30+10*f;
-  edge([24,-31],[thumb-7,-51],[thumb,-47],off(-41,47),off(-40,44),off(-39,43));
-  edge([thumb+5,-42],[33,-33],[30,-27],off(-38,40),off(-38,39),off(-37,37));
+  const thumb=26+8*f+2*lean;
+  edge([23,-29],[thumb-7,-46],[thumb,-46],off(-41,47),off(-40,44),off(-39,43));
+  edge([thumb+7,-45],[thumb+1,-35],[thumb-3,-29],off(-38,40),off(-38,39),off(-37,37));
   edge([24,-16],[16,-14],[14,-6],off(-29,25),off(-22,18),off(-18,10));
   d.lineTo(...blend([13,8],off(-13,-5)));d.closePath();
   c.fillStyle=g;c.fill(d);c.strokeStyle=q.ink;c.lineWidth=1.32;c.stroke(d);
   c.save();c.clip(d);c.globalAlpha*=1-soft*.8;
+  for(const [x,y] of shading){
+   c.save();c.translate(x,y);
+   path(c,'M-4 1 Q-1 -1 3 0 Q0 5 -2 6 Q-5 9 -4 16Z','#d25b5d31');
+   path(c,'M-1 1.5 Q1 1 2 4',null,'#fff5ef8a',1);
+   c.restore()
+  }
   path(c,'M-20 -41 Q-21 -24 -11 -16 L-16 -40 Q-14 -44 -12 -44Z M10 -14 Q11 -29 23 -34 Q13 -26 10 -14','#da85815c');
-  path(c,'M-14 -37 Q-7 -41 -2 -37 M7 -36 Q11 -39 17 -34 M22 -35 Q11 -30 10 -19 M-7 -57 l4 -1 M4 -61 l4 0 M17 -56 l4 1',null,'#b8585888',.9);c.restore();
+  path(c,'M-16 -37 Q-12 -35 -7 -36 M4 -37 Q11 -37 17 -32 M23 -34 Q13 -31 11 -20 M-8 -57 l4 -1 M3 -61 l4 0 M15 -56 l4 1',null,'#b8585871',.83);c.restore();
   // The resting thumb lies over the folded fingers. It travels across
   // the palm and clears the index as the wrist rolls outwards.
   if(soft>.35){
@@ -200,9 +211,9 @@
  // The shoulder is the pivot for the illustrated sleeve. Its opening and
  // the forearm share a moving elbow. Cloth extends past the joint at rest.
  const coats=[
-  {s:[395,369], rest:[344,566],up:[243,470],wrist:[231,286]},
-  {s:[396,373],rest:[343,578],up:[249,462],wrist:[235,270]},
-  {s:[397,374],rest:[350,548],up:[254,469],wrist:[238,291]}
+  {s:[395,369], rest:[344,566],up:[343,499],wrist:[306,296]},
+  {s:[396,373],rest:[343,578],up:[346,489],wrist:[310,282]},
+  {s:[397,374],rest:[350,548],up:[346,491],wrist:[315,296]}
  ];
  // The originals are full illustrations. During a greeting the old shoulder,
  // cuff and drape are removed together, up to the seam of the bodice.
@@ -302,20 +313,29 @@
   c.restore()
  }
  const ease=t=>limit(t)**2*(3-2*limit(t));
- function greeting(c,data,u,fl,still){
+ function greeting(c,data,u,fl,still,age){
   const {i,p:q,cuff}=data,{s:[sx,sy],rest:[rx,ry],up:[ux,uy],wrist:[hx,hy]}=coats[i];
   const {tones,edge,rad}=sockets[i],[wx,wy]=q.w;
-  const k=ease(u),mid=4*k*(1-k),wind=fl*ease((u-.68)/.32);
-  // During the lift the upper arm turns towards the lens. Forearm length
-  // in projection is shortest as the hand passes the collarbone.
-  const X=sx-6*k,Y=sy-11*k;
-  const ex=rx+(ux-rx)*k+mid*13+wind*2.5,ey=ry+(uy-ry)*k-mid*11+wind*1.8;
+  const k=ease(u),mid=4*k*(1-k),ready=ease((u-.68)/.32);
+  // Drive the whole chain from the cue clock. The elbow leads the wrist
+  // through two small, diminishing arcs. Delays are in seconds, not frames.
+  const swing=(lag)=>{
+   if(!(age>=0))return fl*ready
+   const t=age-lag,phase=(t-.38)*(11.62+.12*i)+.16*sin(t*6);
+   return ready*ease((t-.25)/.24)*ease((1.66-t)/.32)*sin(phase)*(1.09-.25*t)
+  };
+  const arm=swing(0),wind=swing(.044),turn=swing(.09);
+  const flex=[.157,.146,.134,.123].map(swing);
+  // The upper arm foreshortens while turning toward the lens. Elbow and
+  // shoulder carry the garment together, with a slight rise at the reversal.
+  const X=sx-4*k+arm*1.4,Y=sy-9*k+arm*1.5;
+  const ex=rx+(ux-rx)*k+mid*5+arm*6,ey=ry+(uy-ry)*k-mid*10-arm*4.8+1.2*wind;
   const a0=atan2(sx-rx,ry-sy),a1=atan2(X-ex,ey-Y);
   const za=Math.hypot(ex-X,ey-Y)/Math.hypot(sx-rx,ry-sy);
-  const b0=atan2(rx-wx,wy-ry),b1=atan2(ux-hx,hy-uy);
-  const ang=b0+(b1-b0)*u+.073*wind,base=Math.hypot(wx-rx,wy-ry),high=Math.hypot(hx-ux,hy-uy);
+  const b0=atan2(rx-wx,wy-ry),b1=PI+atan2(hx-ux,uy-hy);
+  const ang=b0+(b1-b0)*u+.115*wind,base=Math.hypot(wx-rx,wy-ry),high=Math.hypot(hx-ux,hy-uy);
   const length=(base+(high-base)*k)*(1-.34*mid);
-  const r=rad+(i?3.2:2.7)*k;
+  const r=rad+(i?3.2:3.4)*k;
   c.save();c.lineJoin=c.lineCap='round';
   if(i===1)lining(c,i,ease(u/.14),data.coat.art);
   c.save();c.globalAlpha*=ease((u-.018)/.122);c.translate(X,Y);c.rotate(a1);c.scale(1,za);c.rotate(-a0);c.translate(-sx,-sy);
@@ -354,9 +374,9 @@
   c.save();c.translate(ex,ey);c.rotate(ang);
   const g=grad(c,-r,0,r,0,tones);
   c.beginPath();c.moveTo(-12,length);
-  c.bezierCurveTo(-13,length*.64,-r-5,length*.32,-r,0);
+  c.bezierCurveTo(-12,length*.67,-r-5,length*.34,-r,0);
   c.bezierCurveTo(-r,-r*1.29,r,-r*1.29,r,0);
-  c.bezierCurveTo(r+5,length*.32,14,length*.59,12,length);
+  c.bezierCurveTo(r+7,length*.29,13,length*.68,12,length);
   c.closePath();c.fillStyle=g;c.fill();c.lineWidth=1.3;c.strokeStyle=grad(c,0,-r,0,36,[edge+'9c',edge+'8a',edge,edge]);c.stroke();
   if(!i){
    path(c,'M-17 3 Q-15 38 -16 58 Q-18 31 -8 -2Z','#ee9b9940');
@@ -368,41 +388,66 @@
    path(c,'M-3 8 Q16 19 11 53 Q24 22 -3 8Z','#fffafbaa')
   }
   c.translate(0,length);
-  c.save();c.translate(0,-2);
+  // Two flared cuffs include the wrist from the painted resting hand.
+  // Tuck the turning palm between the back and front edges of each cuff.
+  if(i){c.save();c.rotate(-b0);c.translate(-wx,-wy);c.drawImage(cuff,146,534);c.restore()}
+  c.save();c.translate(0,i===2?-6:-2);
   const eased=ease(u/.66);
-  c.rotate(PI-.083*(1-eased)+.058*k+.205*wind);
-  c.scale(.79+.3*eased,1.28-.163*eased-.23*mid);
-  palm(c,q,.74+.055*fl,fl*.52,i,1-eased);c.restore();
-  c.rotate(-b0);c.translate(-wx,-wy);c.drawImage(cuff,146,534);
+  c.rotate(PI-.083*(1-eased)+.076*k+.217*turn);
+  c.scale(.79+(.24-.095*turn)*eased,1.28-.205*eased-.23*mid);
+  palm(c,q,.81+.115*turn,turn,i,1-eased,flex);c.restore();
+  c.rotate(-b0);c.translate(-wx,-wy);
+  c.save();
+  if(i){
+   const inside=new Path2D(i===1?
+    'M254 757 Q258 763 264 757 Q271 767 280 768 L289 790 L236 780Z':
+    'M266 705 L275 704 L282 695 L293 702 L288 717 L289 731 L258 722Z');
+   inside.rect(146,534,265,400);c.clip(inside,'evenodd')
+  }
+  c.drawImage(cuff,146,534);c.restore();
   if(i===1){
    path(c,'M290 648 Q320 651 343 662 L341 674 L284 663Z',grad(c,284,650,340,670,['#c99781','#f7e0cf','#ebceb7','#bd8d76']),'#9c684c',1);
    path(c,'M290 655 Q311 665 342 664 L337 677 Q314 681 284 666Z',grad(c,284,658,338,676,['#ab725c','#f5ddca','#fff4e6','#c79783']),'#875440');
    path(c,'M289 663 Q311 673 336 673',null,'#d4a56d',2)
   }
   c.restore();
-  if(i!==1){
-   c.save();c.globalAlpha*=ease(u/.18);c.translate(X,Y);c.rotate(a1);c.scale(1,za);c.rotate(-a0);c.translate(-sx,-sy);
-   const rim=grad(c,rx+1,ry+20,rx+40,ry+17,i?['#fdf6f3','#e6d7f4','#ab95d0','#f8effc']:['#f4ebfa','#fffcff','#c9b5df','#efecfa']);
-   path(c,i?'M362 520 Q367 549 345 572 Q369 566 362 611 C395 580 379 555 362 520Z':'M357 533 Q369 560 340 591 Q367 582 362 608 Q390 570 357 533Z',rim,i?'#73528e':'#9380a9',1.15);
-   path(c,i?'M348 570 Q370 564 364 606':'M343 589 Q366 581 364 604',null,i?'#fce2b7':'#fffafa',1.8)
-   c.restore()
+  // The forearm disappears into the open end of the sleeve. Keep the
+  // near fold on the elbow itself, rather than on the trailing fabric.
+  c.save();c.translate(ex,ey);c.globalAlpha*=ease((u-.08)/.24);
+  c.rotate((ang-PI)*.78);
+  const rimColor=i===0?['#a28bb9','#fdf6ff','#ddd0ec','#bcabd8','#fff7fe']:i===1?['#bc927c','#fcedde','#e0c2af','#be9683','#ffdfc9']:['#a28bc2','#eee4ff','#deceec','#baa2d3','#fff0fa'];
+  const rim=grad(c,-28,10,33,15,rimColor),stitch=i===1?'#915f50':i?'#704e95':'#8a729e';
+  c.scale(r/20,r/20);
+  if(i===1){
+   // A soft squashed seam continuing into the flare of the blouse.
+   path(c,'M-24 -11 Q-14 22 11 16 Q24 12 31 4 C18 28 -11 29 -20 11Z',rim,stitch,1.08);
+   path(c,'M-16 9 Q0 29 23 13',null,'#fff9e0',1.7)
+  }else{
+   // Face of the billowing fold. Its free edge curves under the elbow.
+   path(c,'M-38 -17 Q-29 -24 -23 -10 C-13 21 5 18 26 1 Q35 -8 38 -15 C36 -8 38 10 21 23 Q11 30 -8 25 Q-24 23 -32 33 Q-27 8 -38 -17Z',rim,stitch,1.03);
+   path(c,'M-32 -10 Q-29 10 -10 17 Q-22 17 -30 19Z',i?'#76519492':'#8e7ba983');
+   path(c,'M-25 -6 C-11 25 11 20 31 -3 M-30 26 Q-22 17 -4 22 Q24 26 35 -4',null,i?'#ffde9b':'#fff9fd',1.47);
+   path(c,'M-36 -14 Q-31 -16 -26 -4 Q-28 -10 -36 -14 M21 10 Q30 7 35 -9 Q28 16 21 10','#fff9fad4')
   }
+  c.restore();
   if(u<.12){c.save();c.globalAlpha*=1-ease(u/.12);c.clip(new Path2D(sockets[i].seam));c.drawImage(still,146,534);c.restore()}
   c.restore()
  }
- // Two facing palms. The inner edge runs along x=32 and is tangent to
- // its opposite at contact. The visible fingers stack from pinkie to index.
+ // Palm rims ease together at the fingertips. The curved recess below the
+ // index preserves a sliver of space between the two loosely cupped hands.
  function profile(c,q,far){
-  const outline='M-14 9 Q-13 -1 -14 -11 C-16 -24 -12 -36 -8 -46 L-2 -64 Q0 -70 4 -68 L9 -79 Q11 -85 15 -83 L19 -90 Q23 -96 27 -92 Q29 -91 28 -86 Q32 -87 32 -82 L32 -54 C32 -46 31 -41 31 -36 Q33 -28 30 -20 C27 -13 19 -7 16 0 L13 10Z';
-  const skin=grad(c,-12,-42,32,-30,[q.edge,q.glint,q.light,q.light,q.edge]);
-  path(c,outline,skin,q.ink,1.42);
+  const outline='M-14 9 C-13 -7 -18 -12 -16 -27 Q-15 -37 -10 -47 L-4 -63 Q-1 -70 4 -67 L9 -79 Q12 -85 16 -82 L20 -89 C23 -95 30 -94 29 -86 Q32 -85 32 -81 L32 -65 C32 -55 29 -51 29 -44 Q29 -40 31 -37 C34 -31 30 -21 24 -15 Q14 -6 13 10Z';
+  const skin=grad(c,-14,-43,32,-31,[q.edge,q.glint,q.light,q.light,q.edge]);
+  path(c,outline,skin,q.ink,1.4);
   c.save();c.clip(new Path2D(outline));
-  path(c,'M-13 -26 Q-4 -14 1 -18 Q11 -12 17 -16 Q19 -10 32 -31 L27 -8 L13 11 L-16 12Z',grad(c,-6,-19,24,0,[q.edge+'2b',q.dark+'90']));
-  path(c,'M7 -45 Q17 -51 17 -42 Q17 -36 7 -34 Q16 -40 7 -45 M14 -53 L27 -86 L21 -57 L17 -46 Q19 -54 14 -53 M-9 -40 L0 -64 L-3 -44Z',q.dark+'81');
-  path(c,'M-10 -26 Q-9 -39 -3 -44 Q-5 -34 -4 -26 M2 -62 L9 -76 Q4 -61 3 -55 M15 -81 L21 -90 L16 -78','#fffdfac9');
-  path(c,'M27.7 -86 Q24 -85 23 -80 L16 -55 L14 -50 M15 -83 Q17 -81 15 -76 L7 -51 L4 -46 M4 -68 Q7 -67 5 -60 L-1 -44 M31 -39 Q27 -42 23 -35 L18 -28 Q16 -24 14 -23',null,q.ink+'c0',1.12);
-  path(c,'M22 -69 L25 -68 M12 -65 L15 -64 M4 -55 L6 -54 M-6 -40 L-2 -39 M5 -43 L8 -42 M14 -46 L17 -45 M-5 -15 Q3 -9 8 -11',null,q.ink+'57',.88);
-  path(c,'M-1 -62 Q2 -67 4 -65 Q5 -63 3 -60 L0 -56 Q-3 -55 -3 -57Z M11 -78 Q13 -83 15 -81 L13 -74 Q11 -72 10 -74Z','#fff9f1a8',q.dark+'94',.6);
+  path(c,'M-17 -29 Q-7 -13 2 -16 Q18 -8 32 -28 L26 -7 L13 11 L-16 12Z',grad(c,-6,-19,24,0,[q.edge+'31',q.dark+'90']));
+  path(c,'M2 -46 C13 -51 18 -44 7 -39 Q13 -44 2 -46 M14 -52 Q18 -56 26 -80 Q23 -64 14 -52 M-10 -40 L0 -64 L-4 -45Z',q.dark+'79');
+  path(c,'M-13 -25 Q-12 -37 -6 -44 Q-9 -35 -7 -26 M2 -62 L9 -76 Q5 -61 2 -55 M15 -81 L22 -90 L16 -78','#fffdfabe');
+  path(c,'M29 -86 Q25 -86 23 -78 Q21 -68 14 -51 M16 -82 Q18 -78 14 -70 L4 -47 M4 -67 Q6 -65 2 -57 L-4 -45',null,q.ink+'bf',1.08);
+  path(c,'M31 -37 C28 -41 24 -40 22 -35 Q20 -27 12 -24 Q21 -25 26 -34Z',q.dark+'56');
+  path(c,'M31 -37 Q26 -43 22 -34 Q19 -27 13 -24 M-5 -14 Q2 -10 7 -12',null,q.ink+'be',1.01);
+  path(c,'M22 -68 L25 -67 M12 -65 L15 -64 M3 -55 L5 -54 M-7 -40 L-3 -39 M4 -43 L8 -42 M14 -46 L17 -45 M24 -31 Q27 -30 28 -32',null,q.ink+'4c',.85);
+  path(c,'M-3 -62 Q0 -67 3 -65 Q4 -63 2 -60 L-1 -56 Q-4 -55 -4 -58Z M11 -78 Q13 -82 16 -80 L13 -74 Q11 -72 10 -74Z M22 -87 Q24 -92 27 -89 L26 -87 L22 -84Z','#fff9f1a8',q.dark+'88',.6);
   if(far)path(c,'M16 -45 Q25 -54 29 -86 L35 -83 L37 -14 L21 -3 Q28 -17 24 -28Z','#965a5822');
   c.restore()
  }
@@ -425,29 +470,39 @@
   const blush=limit(p.shy||0),clap=limit(p.clap||0);
   const shy=blush>clap,raw=shy?blush:clap;
   const u=limit((raw-.003)/.945),k=ease(u),mid=4*k*(1-k);
-  const press=shy?0:ease(((p.contact||0)-.12)/.75);
-  const spread=1-press,side=j?1:-1;
-  const [hx,hy]=highElbow[i],t=p.t||0;
-  // The elbows settle into the garment as the forearms turn toward
-  // the camera. During the clap they open slightly on the backstroke.
-  const ex=x+(hx-x-(shy?0:11*spread))*k-15*mid;
-  const ey=y+(hy-y+(shy?0:5*spread))*k-5*mid;
-  const tx=shy?458+side*3+2*sin(t*3.8):480-42*spread;
-  const ty=level[i]+(shy?-23+side*6+2*sin(t*3.8):side*2.4-5*spread);
-  const yW=wy+(ty-wy)*(u*u*(1.8-.8*u));
-  let xW=wx+(tx-wx)*(1-(1-u)**1.66);
-  // The fingers lead on the way in. Keep each hand on its own side
-  // throughout the lift, including the few frames it points across.
-  const bend0=atan2(x-wx,wy-y);
-  const final=shy?.19+side*.06:-.158*spread;
-  const turn=(PI+bend0-.1)*(1-ease(u/.91))+final*ease(u/.91);
-  const reach=(shy?69:94)*max(0,sin(turn))+max(0,cos(turn))*32;
-  xW=min(xW,512-reach-24*(1-ease((u-.54)/.43)));
-  // Both palms meet on one plane. A slight tilt toward the partner
-  // keeps the bases staggered and the fingertips in the same plane.
-  const roll=k*(shy?0:[.108,-.14,.085][i]+.028*sin(4*t));
-  const a=side*(512-xW),b=yW-(level[i]-42);
-  return {ex,ey,xW:512-side*(a*cos(roll)-b*sin(roll)),yW:level[i]-42+a*sin(roll)+b*cos(roll),turn:turn-side*roll,k,u,shy,press,bend0}
+  const side=j?1:-1,t=p.t||0,bend0=atan2(x-wx,wy-y);
+  if(shy){
+   const [hx,hy]=highElbow[i];
+   const ex=x+(hx-x)*k-15*mid,ey=y+(hy-y)*k-5*mid;
+   const tx=458+side*3+2*sin(t*3.8),ty=level[i]+(-23+side*6+2*sin(t*3.8));
+   const yW=wy+(ty-wy)*(u*u*(1.8-.8*u));
+   const turn=(PI+bend0-.1)*(1-ease(u/.91))+(.19+side*.06)*ease(u/.91);
+   const reach=69*max(0,sin(turn))+max(0,cos(turn))*32;
+   const xW=min(wx+(tx-wx)*(1-(1-u)**1.66),512-reach-24*(1-ease((u-.54)/.43)));
+   return {ex,ey,xW,yW,turn,k,u,shy,press:0,bend0}
+  }
+  // The chin sets the clap height. On the open beat the hands frame the
+  // jaw. The two wrists meet below the collar on a shared tilted plane.
+  const press=ease(((p.contact||0)-.12)/.75),spread=1-press;
+  const chin=[283,267,286][i]+5*(p.pitch||0)+6*(p.bow||0)-3*(p.accent||0);
+  const tx=480-42*spread,ty=chin+98+5*spread;
+  const ex1=[365,361,367][i]-10*spread,ey1=[525,513,522][i]+4*spread;
+  const ex=x+(ex1-x)*k-27*mid,ey=y+(ey1-y)*k+13*mid;
+  // Rotate around each elbow. The projected length shortens as the arm
+  // swings toward the viewer, without the wrist passing through its elbow.
+  const rise=PI+bend0,lift=u*.85+k*.15;
+  const startLength=Math.hypot(x-wx,wy-y),finalLength=Math.hypot(tx-ex1,ty-ey1);
+  const length=(startLength+(finalLength-startLength)*k)*(1-.345*mid);
+  const angle=rise+(atan2(tx-ex1,ey1-ty)-rise)*lift;
+  const turn=(rise-.1)*(1-lift)-.12*spread*lift;
+  // Allow room for the fingers while each palm is still pointing across.
+  const reach=94*max(0,sin(turn))+max(0,cos(turn))*32;
+  const x0=min(ex+sin(angle)*length,512-reach-15*(1-k));
+  const y0=ey-cos(angle)*length;
+  const roll=([.153,-.164,.139][i]+.022*sin(4*t))*ease((u-.63)/.37);
+  const a=side*(512-x0),b=42+side*3.3*k;
+  const px=512+5*(p.yaw||0)*k+a*cos(roll)-b*sin(roll);
+  return {ex,ey,xW:j?1024-px:px,yW:y0-42+a*sin(roll)+b*cos(roll),turn:turn-side*roll,k,u,shy,press,bend0}
  }
  function paired(c,data,p,j,still){
   const {i,p:q,cuff,hand}=data,rig=sockets[i],[wx,wy]=q.w;
@@ -455,7 +510,7 @@
   const dir=atan2(ex-xW,yW-ey),length=Math.hypot(xW-ex,yW-ey);
   const {tones,edge}=rig,r=rig.rad+2.6*k;
   c.lineJoin=c.lineCap='round';
-  if(i===1)sleeve(c,i,rig,ex,ey,still);
+  if(i===1)sleeve(c,i,rig,shy?ex:rig.el[0],shy?ey:rig.el[1],still);
   c.save();c.translate(ex,ey);c.rotate(dir);
   const shape=new Path2D();
   shape.moveTo(-12,length+2);
@@ -488,9 +543,17 @@
   c.save();c.rotate(turn);
   if(shy)tucked(c,q);else profile(c,q,j);
   c.restore();
+  // Foreshorten the sleeve along the same axis as the moving arm.
+  if(!shy){c.rotate(dir);c.scale(1,min(1,length/[86,146,132][i]));c.rotate(-dir)}
   c.rotate(roll);c.translate(-wx,-wy);c.drawImage(cuff,146,534);
   c.restore();
-  if(u<.135){c.save();c.globalAlpha*=1-ease(u/.135);c.drawImage(still,146,534);c.restore()}
+  if(shy&&u<.135){c.save();c.globalAlpha*=1-ease(u/.135);c.drawImage(still,146,534);c.restore()}
+  // Only restore the garment edge here. Restoring the entire still would
+  // briefly expose an extra pair of resting hands on entry and release.
+  if(!shy&&u<.25){
+   c.save();c.globalAlpha*=1-ease((u-.08)/.17);c.clip(new Path2D(rig.seam));
+   c.drawImage(still,146,534);c.restore()
+  }
  }
  function draw(c,data,p){
   const {p:q,i,hand,cuff}=data,rig=sockets[i];
@@ -504,7 +567,7 @@
    const theta=-clap*2.17+.07*beat-1.79*shy+.67*air*(1-busy)+swing;
    const still=j?data.right:data.still;
    c.save();if(j){c.translate(1024,0);c.scale(-1,1)}
-   if(wave>.002){greeting(c,data,wave,flutter,still);c.restore();continue}
+   if(wave>.002){greeting(c,data,wave,flutter,still,p.waveAge);c.restore();continue}
    if(busy>.003){paired(c,data,p,j,still);c.restore();continue}
    const idle=limit((.017-Math.abs(theta))/.014);
    if(idle>=1){c.drawImage(still,146,534);c.restore();continue}

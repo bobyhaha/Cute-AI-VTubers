@@ -5,13 +5,20 @@ const html=fs.readFileSync('dist/Afterglow.html','utf8')
 const js=html.match(/<script>([\s\S]+?)<\/script>/)[1]
 const imgs=JSON.parse(js.match(/^const photos=(.+?);\n/)[1])
 const els={};let key,raf,store={},tick=0
-const node=()=>({children:[],hidden:false,open:false,classList:{toggle(){}},set textContent(v){this.value=v;this.children=[]},get textContent(){return this.value},append(...v){this.children.push(...v)},showModal(){this.open=true},close(){this.open=false},click(){this.onclick({target:this})}})
+const node=()=>({children:[],hidden:false,open:false,classList:{toggle(){}},focus(){},set textContent(v){this.value=v;this.children=[]},get textContent(){return this.value},append(...v){this.children.push(...v)},showModal(){this.open=true},close(){this.open=false},click(){this.onclick({target:this})}})
 for(const [,id] of html.matchAll(/ id="(\w+)"/g))els[id]=node()
 const cv=els.stage=createCanvas(900,560),sheet=createCanvas(1350,1120).getContext('2d')
 const frame=()=>raf(tick+=80),click=id=>els[id].click()
 const press=k=>key({key:k,target:{},preventDefault(){}})
 const context={document:{getElementById:id=>els[id],createElement:q=>q==='canvas'?createCanvas(8,8):node(),addEventListener:(t,fn)=>{key=fn}},matchMedia:()=>({matches:false}),localStorage:{setItem:(k,x)=>store[k]=x,getItem:k=>store[k]},requestAnimationFrame:fn=>raf=fn,setTimeout(){},clearTimeout(){},devicePixelRatio:1,innerWidth:900,innerHeight:560,Path2D}
 context.window=context
+let liveCalls=[],respond
+Object.assign(context,{location:{protocol:'https:'},AbortController,fetch:async(url,init)=>{
+ assert.equal(url,'/vtubers/api/talk')
+ if(!init.body)return Response.json({access:'ready'})
+ liveCalls.push(JSON.parse(init.body))
+ return new Promise(ok=>{respond=()=>ok(Response.json({cue:'wink',line:'你来啦！',tokens:235}))})
+}})
 ;(async()=>{
  context.ready=await Promise.all(imgs.map((d,i)=>{
   if(!d)return null
@@ -48,6 +55,29 @@ context.window=context
  assert.equal(count,48);assert.equal(places.size,11);assert.equal(ends.size,6)
  click('begin');for(let i=0;i<3;i++)click('next')
  press('1');click('back');press('2');assert.equal(els.name.value,'Claude')
+ const storySave=JSON.stringify(store)
+ assert(!els.talk.hidden)
+ click('talk');assert(!els.aside.hidden&&els.story.hidden);assert.equal(els.companion.value,'Claude')
+ press('1');press('s');press(' ');assert.equal(JSON.stringify(store),storySave)
+ for(let i=0;i<5;i++){
+  els.message.value='你好！'+i
+  const done=els.compose.onsubmit({preventDefault(){}})
+  assert(els.send.disabled)
+  await els.compose.onsubmit({preventDefault(){}})
+  assert.equal(liveCalls.length,i+1)
+  assert.deepEqual(liveCalls.at(-1).p,[1])
+  assert.equal(liveCalls.at(-1).history.length,Math.min(i,3))
+  respond();await done;frame()
+  assert.equal(els.reply.value,'你来啦！');assert(!els.send.disabled)
+ }
+ els.message.value='bye'
+ const old=els.compose.onsubmit({preventDefault(){}})
+ press('Escape');respond();await old
+ assert(!els.story.hidden&&els.aside.hidden)
+ assert.equal(els.reply.value,'')
+ assert.equal(JSON.stringify(store),storySave)
+ assert.equal(els.name.value,'Claude')
+ console.log('PASS live chat UI · route switch, 5 turns, bounded context, inputs, interrupted reply, no save contamination')
  click('auto');for(let i=0;i<70;i++)frame();assert.notEqual(els.name.value,'Claude')
  click('home');click('shelf');els.actions.children[0].click()
  assert.equal(els.heading.value,'Scene replay');assert.equal(els.actions.children.length,69)

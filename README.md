@@ -26,6 +26,8 @@ The browser processes camera frames and microphone levels locally. Camera input 
 
 ## Afterglow
 
+For optional owner-only conversations, run `npm run private` and follow [Private chat](PRIVATE-CHAT.md). Choose a character in the story, then select **Talk**. Each Send uses your PPAPI account. The standalone game stays free to play and never needs a key.
+
 Open [Afterglow](http://127.0.0.1:4317/afterglow) or `dist/Afterglow.html`. You have a roll of film with one frame left. Will you track down the sender of a postcard with GPT, celebrate Claude’s first flower shop, or help Gemini photograph a meteor? Each route continues after the festival.
 
 - Choose **New story**. Click the dialogue or press Space to reveal a line, then again to advance. Use **1–3** for choices and **←** to go back. **S** makes a bookmark. **H** hides the dialogue.

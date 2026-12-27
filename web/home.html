@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1125">
+<title>Pocket Stage · Afterglow, Rice Rush and Avatar Studio</title>
+<meta name="description" content="Choose your summer story in Afterglow, time each bite in Rice Rush, or perform with 27 animated looks in Avatar Studio.">
+<link rel="preload" as="font" type="font/woff2" href="/vtubers/assets/inter.woff2" crossorigin>
+<link rel="preload" as="image" type="image/webp" href="/vtubers/covers/afterglow.webp">
+<style>
+@font-face{font-family:Inter;src:url('/vtubers/assets/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff9ef;--gold:#ffda99;--night:#0d1125;--soft:#cbd0e5}
+body{background:var(--night);color:var(--paper);font:16px/1.5 Inter,Arial,sans-serif;margin:0;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none;touch-action:manipulation}
+a:focus-visible,summary:focus-visible{outline:3px solid #ffe5aa;outline-offset:5px}
+h1,h2,p{margin:0}
+svg{flex:none;display:block}
+.wrap{width:min(88%,1240px);margin:auto;position:relative}
+header{position:absolute;top:0;left:0;width:100%;z-index:5}
+header .wrap,.brand,nav,nav a,.kicker,.cta,.more,.foot{display:flex;align-items:center}
+header .wrap{height:86px;justify-content:space-between}
+.brand{font-size:21px;font-weight:755;letter-spacing:-.9px;gap:10px;color:white}
+.brand svg{color:var(--gold);width:38px;height:38px}
+nav{gap:28px;font-size:14px;font-weight:555}
+nav a{gap:6px;min-height:44px}
+nav a:hover,summary:hover,.credits a:hover{color:var(--gold)}
+nav a svg{width:16px;height:16px}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:#17182f}
+.hero::before,.hero::after,.cast::after{content:"";position:absolute;inset:0;pointer-events:none}
+.hero::before{z-index:-2;background:linear-gradient(180deg,#0c1128df,transparent 29%),linear-gradient(90deg,#0e1430f2 3%,#171736cd 29%,#34255022 67%,#522d511a),url('/vtubers/assets/port.webp') center 38% / cover}
+.hero::after{z-index:0;background:linear-gradient(0deg,var(--night) 0%,#0d1125cc 8%,#0d112500 32%)}
+.hero .wrap{height:clamp(540px,47.5vw,680px);display:flex;align-items:center;padding-top:44px}
+.cast{position:absolute;bottom:0;right:-6%;width:67%;height:100%;pointer-events:none;z-index:-1}
+.cast img{position:absolute;inset:auto 0 -1% auto;display:block;width:100%;height:90%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 12px 24px #35143853);mask-image:linear-gradient(to right,transparent,#000 9%,#000 93%,transparent)}
+.cast::after{background:radial-gradient(ellipse at 50% 95%,#a764fe33,transparent 40%)}
+.spark{position:absolute;color:var(--gold);width:25px;height:32px;filter:drop-shadow(0 0 9px #ffc766ae)}
+.a{top:25%;left:11%}.b{top:16%;left:63%;height:18px}.c{right:3%;top:52%;width:30px;height:38px}
+.d{top:60%;left:5%;color:#ffbabe;height:20px}
+.copy{position:relative;z-index:1;text-shadow:0 3px 18px #131326b5}
+.kicker{color:var(--gold);font-size:11px;line-height:1.3;font-weight:750;text-transform:uppercase;letter-spacing:2.5px;gap:10px}
+.kicker svg{width:20px;height:20px}
+.hero .kicker:after{content:"";width:58px;height:1px;background:linear-gradient(90deg,#ffd797ac,transparent)}
+h1{font:italic 400 clamp(78px,8.4vw,122px)/1.12 Georgia,'Times New Roman',serif;letter-spacing:-.065em;margin:7px 0 16px -.025em}
+.copy p{color:#f5edf5;font-size:clamp(16px,1.35vw,19px);line-height:1.55;letter-spacing:-.32px}
+.cta{width:fit-content;gap:12px;background:linear-gradient(110deg,#fff0bf,#ffca95);box-shadow:0 7px 28px #ffaf6a32,inset 0 1px 0 #fff8db;color:#2b172b;border-radius:50px;font-size:16px;letter-spacing:-.3px;font-weight:720;margin-top:30px;padding:16px 26px;min-height:56px;text-shadow:none;transition:transform .25s,box-shadow .25s}
+.cta svg{width:19px;height:19px}
+.cta:hover{transform:translateY(-2px);box-shadow:0 8px 36px #ffae6761}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:-26px;z-index:2}
+.card{position:relative;isolation:isolate;overflow:hidden;border-radius:23px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(245px,19vw,284px);padding:32px clamp(24px,2.8vw,42px);background:#3b2237;box-shadow:0 8px 28px #03091b3d}
+.card:before,.card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.card::before{background:radial-gradient(ellipse at 90% 80%,#f49a6270,transparent 60%),linear-gradient(110deg,#361e32,#6a3245 74%,#a7544d);z-index:-2}
+.card::after{border:1px solid #ffe0be33}
+.studio::before{background:radial-gradient(ellipse at 90% 85%,#849ef684,transparent 68%),linear-gradient(110deg,#242147,#393375 72%,#714fa0)}
+.card .art{position:absolute;height:98%;width:51%;object-fit:contain;object-position:right bottom;right:0;bottom:-4px;z-index:-1;filter:drop-shadow(-4px 5px 18px #2212334a);transition:transform .36s}
+.card.studio .art{width:53%;right:-3%;bottom:-8px}
+.card .kicker,.card .more{color:#ffd5a0}
+.studio .kicker,.studio .more{color:#c7d7ff}
+.card .spark{width:17px;top:13%;left:56%;height:24px}
+.card .spark:last-child{top:40%;left:auto;right:5%;width:12px;height:15px}
+.card h2{font-size:clamp(27px,2.7vw,40px);font-weight:685;line-height:1.15;letter-spacing:-.055em;margin:12px 0 9px}
+.card p{font-size:15px;line-height:1.48;letter-spacing:-.15px;color:#f2e6ef}
+.studio p{color:#e2e2fa}
+.more{font-weight:660;letter-spacing:-.24px;gap:10px;font-size:15px;margin-top:23px}
+.more svg{width:19px;transition:transform .28s}
+.card:hover .more svg{transform:translateX(5px)}
+.card:hover .art{transform:translateY(-4px) scale(1.02)}
+footer{color:#a7aecb;font-size:13px;padding:26px 0 32px}
+.foot{justify-content:space-between;gap:18px}
+summary{cursor:pointer;width:fit-content;padding:8px 0}
+.credits{max-width:750px;line-height:1.7;margin:14px 0}
+.credits a{text-decoration:underline;text-underline-offset:3px}
+@media(min-width:1650px){.hero::before{background-position:center 34%}}
+@media(max-width:1100px){
+  .wrap{width:92%}.hero .wrap{height:53vw;min-height:488px}.cast{width:68%;right:-6%;bottom:3%}
+  .copy p{font-size:15px}.card{padding:24px 22px;min-height:226px}.card p,.more{font-size:14px}
+  .games{gap:16px}.card .art{width:48%}.card.studio .art{width:51%}
+}
+@media(max-width:850px){
+ .hero .wrap{height:455px;min-height:0}.cast{width:70%;bottom:7%;right:-9%}
+ .hero::after{background:linear-gradient(0deg,var(--night) 7%,#0d112500 35%)}
+ h1{font-size:70px}.copy p{font-size:14px}.card{padding:20px 17px;min-height:203px}
+ .card h2{font-size:25px}.card p{font-size:13px}.card .kicker{font-size:10px;letter-spacing:1.7px}.more{margin-top:18px}
+ .card .art,.card.studio .art{right:-4%;width:49%}.card .spark{top:17%;left:68%}
+}
+@media(max-width:710px){
+ .wrap{width:90%;max-width:526px}
+ header .wrap{height:68px}.brand{font-size:18px;gap:6px}.brand svg{width:31px;height:31px}
+ nav{gap:18px;font-size:13px}nav .repo{font-size:0;gap:0}nav .repo svg{width:21px;height:21px}
+ .hero::before{background:linear-gradient(180deg,#0d1125ba,transparent 25%,#0d112576 63%),url('/vtubers/assets/port.webp') center top/cover}
+ .hero .wrap{height:auto;flex-direction:column;padding-top:62px}
+ .cast{position:relative;inset:auto;width:116%;height:auto;aspect-ratio:1370/902}
+ .cast img{height:100%;mask-image:linear-gradient(0deg,transparent 0%,#000 26%);filter:drop-shadow(0 4px 12px #2811373d)}
+ .hero::after{background:linear-gradient(0deg,var(--night) 33%,#0d1125b0 42%,#0d112500 63%)}
+ .copy{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-14%;padding-bottom:40px}
+ h1{font-size:clamp(63px,16vw,86px);margin:7px 0 9px}
+ .copy p{font-size:15px}.hero .kicker:after{display:none}.kicker{font-size:10px;gap:8px}
+ .cta{margin-top:22px;min-height:51px;padding:13px 24px}
+ .games{margin-top:0;grid-template-columns:1fr;gap:14px}
+ .card{padding:24px;min-height:210px}.card h2{font-size:clamp(26px,6.3vw,32px)}
+ .card .art,.card.studio .art{width:50%;right:-1%}.card .spark{top:9%;left:60%}
+ .card.studio .art{right:-4%}.card p{font-size:14px}
+ footer{font-size:12px;padding-top:15px}.foot{gap:10px}
+}
+@media(max-width:421px){
+ .card{padding:19px 16px;min-height:188px;border-radius:18px}
+ .card .art,.card.studio .art{width:47%;bottom:0}
+ .card p{font-size:12px}.card h2{font-size:24px;margin:9px 0}
+ .more{font-size:13px;margin-top:14px}.copy p{font-size:14px}
+ .card .kicker{letter-spacing:1.5px}.card .kicker svg{width:16px;height:16px}
+}
+@media(max-width:354px){nav a:first-child{display:none}.foot{font-size:11px}.card{padding-inline:13px}.card p{font-size:11px}.card h2{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){
+ .spark{animation:glint 4.2s ease-in-out infinite alternate}.spark:nth-of-type(2){animation-delay:-1.4s}.spark:nth-of-type(3){animation-delay:-2.7s}
+ @keyframes glint{0%{opacity:.3;transform:scale(.74)}100%{opacity:1;transform:scale(1.05)}}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+ <symbol id="star" viewBox="0 0 24 30"><path fill="currentColor" d="M12 0C14 11 15 12 24 15C15 17 14 19 12 30C10 19 9 17 0 15C9 12 10 11 12 0Z"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+</svg>
+<header>
+ <div class="wrap">
+  <a class="brand" href="/vtubers/">
+   <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path d="M19 1C20.5 14 23 17 34 20C23 21.5 20.5 25 19 38C17 25 15 22 4 20C15 17 17 14 19 1Z" fill="currentColor"/>
+    <path d="M5 28C-1 33 5 35 16 30M25 12C45 1 42 11 23 25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="31" cy="32" r="2" fill="#fff"/>
+   </svg>Pocket Stage
+  </a>
+  <nav aria-label="Community">
+   <a href="/">Cook Harder <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+   <a class="repo" href="https://github.com/bobyhaha/Cute-AI-VTubers" aria-label="Pocket Stage on GitHub">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/></svg>GitHub
+   </a>
+  </nav>
+ </div>
+</header>
+<main>
+ <section class="hero" aria-labelledby="title">
+  <div class="wrap">
+   <div class="cast" aria-hidden="true">
+    <img src="/vtubers/covers/afterglow.webp" width="1370" height="902" alt="" fetchpriority="high">
+    <svg class="spark a"><use href="#star"/></svg><svg class="spark b"><use href="#star"/></svg><svg class="spark c"><use href="#star"/></svg><svg class="spark d"><use href="#star"/></svg>
+   </div>
+   <div class="copy">
+    <div class="kicker"><svg aria-hidden="true"><use href="#star"/></svg> Visual novel</div>
+    <h1 id="title">Afterglow</h1>
+    <p>Three invitations. One summer night.<br>Who will you meet before the fireworks?</p>
+    <a class="cta" href="/vtubers/afterglow">
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3-1.73l12 7a2 2 0 0 1 0 3.46l-12 7A2 2 0 0 1 5 19Z"/></svg>Play Afterglow
+    </a>
+   </div>
+  </div>
+ </section>
+ <div class="games wrap">
+  <a class="card rice" href="/vtubers/rice">
+   <img class="art" src="/vtubers/covers/rice.webp" alt="" width="574" height="552">
+   <div class="kicker"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M2 12h20a10 10 0 0 1-20 0Zm6 10h8M7 9C4 6 10 5 7 2m5 7c-3-3 3-4 0-7m5 7c-3-3 3-4 0-7"/></svg>Arcade</div>
+   <h2>Rice Rush</h2>
+   <p>Time each bite for DeepSeek.<br>Dodge the chilies!</p>
+   <span class="more">Play Rice Rush <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></span>
+   <svg class="spark" aria-hidden="true"><use href="#star"/></svg><svg class="spark" aria-hidden="true"><use href="#star"/></svg>
+  </a>
+  <a class="card studio" href="/vtubers/studio">
+   <img class="art" src="/vtubers/covers/studio.webp" alt="" width="690" height="556">
+   <div class="kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4 11a8 8 0 0 0 16 0m-8 8v3m-4 0h8"/></svg>VTubers</div>
+   <h2>Avatar Studio</h2>
+   <p>Choose from 27 looks.<br>Perform live or record a clip.</p>
+   <span class="more">Open studio <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></span>
+   <svg class="spark" aria-hidden="true"><use href="#star"/></svg><svg class="spark" aria-hidden="true"><use href="#star"/></svg>
+  </a>
+ </div>
+</main>
+<footer class="wrap">
+ <div class="foot">
+  <details><summary>Art credits</summary>
+   <p class="credits">Fan adaptations of <a href="https://www.bilibili.com/opus/1233069202138464289">character references by ZipZipPipe and 上善无形</a>. DeepSeek was redrawn and animated from illustrations by <a href="https://www.bilibili.com/opus/1231977657712771073">上善无形</a> and <a href="https://www.bilibili.com/opus/1238267551429951496">ZipZipPipe</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
+  </details>
+  <a href="https://github.com/bobyhaha/Cute-AI-VTubers/blob/main/STREAMING.md">Streaming guide ↗</a>
+ </div>
+</footer>
+</body>
+</html>

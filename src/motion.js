@@ -78,13 +78,18 @@ function create(i){
    if(!i)tears=.8*span(clock,9.56,10.54,.23,.32);
    sleep=span(clock,3.07+i*.09,3.64,.2,.26);
   }
+  p.waveAge=-1;
   for(let [at,action] of intents){
    let a=(sample?clock:t)-at;
    if(a<0||a>4.8)continue;
    switch(action){
     case 'rice':if(id===0)meal=a;break;
     case 'wink':wink=max(wink,span(a,.033,.745,.125,.22));break;
-    case 'wave':wave=max(wave,span(a,0,1.82,.38,.42));flutter=sin((a-.34)*12.3+.31*sin(6*a))*wave*span(a,.22,1.62,.24,.31);break;
+    case 'wave':{
+     const amount=span(a,0,1.82,.38,.42);
+     if(amount>=wave){p.waveAge=a;wave=amount}
+     flutter=sin((a-.34)*12.3+.31*sin(6*a))*wave*span(a,.22,1.62,.24,.31);break
+    }
     case 'bow':bow=max(bow,span(a,0,1.28,.43,.45));break;
     case 'hop':{const h=sat((a-.18)/.54);hop=max(hop,4*h*(1-h));land=max(land,bell(a,.12,.089)*.59+bell(a,.78,.087));break}
     case 'shy':shy=max(shy,span(a,0,1.45,.29,.36));break;

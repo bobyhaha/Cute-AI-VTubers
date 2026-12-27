@@ -11,9 +11,26 @@ for(const [file,aliases] of [
 }
 const port = Number(process.env.PORT || 4317);
 const host = '127.0.0.1';
+const code = process.env.PPAPI_API_KEY && process.env.AFTERGLOW_PRIVATE==='1'
+  ? require('node:crypto').randomBytes(16).toString('hex') : null;
+async function localChat(req,res) {
+  try {
+    const {talkRequest}=await import('./dist/afterglow-server.mjs');
+    const init={method:req.method,headers:req.headers};
+    if(req.method==='POST'){init.body=req;init.duplex='half'}
+    const request=new Request('http://'+req.headers.host+'/vtubers/api/talk',init);
+    const response=await talkRequest(request,process.env,code);
+    const content=await response.text();
+    res.writeHead(response.status,Object.fromEntries(response.headers));
+    res.end(content);
+  }catch{ res.writeHead(500);res.end() }
+}
 const server = http.createServer((req,res) => {
   if (req.headers.host !== host+':'+port && req.headers.host !== 'localhost:'+port) {
     res.writeHead(403);res.end();return;
+  }
+  if(req.url==='/vtubers/api/talk' && code && ['POST','GET'].includes(req.method)){
+    return localChat(req,res);
   }
   const page=pages.get(req.url.split('?')[0]);
   if (!['GET','HEAD'].includes(req.method) || !page) {
@@ -26,4 +43,8 @@ const server = http.createServer((req,res) => {
   });
   res.end(req.method==='HEAD' ? null : page);
 });
-server.listen(port,host,()=>console.log('Pocket Stage, Afterglow and Rice Rush are ready.\n'+['/','/afterglow','/rice'].map(p=>'http://'+host+':'+port+p).join('\n')));
+server.on?.('error',err=>{console.error('Could not start the local game ('+err.code+'). Check the port and local network permissions.');process.exitCode=1});
+server.listen(port,host,()=>{
+  if(code) console.log('Private chat · session code (keep private)  '+code);
+  console.log('Pocket Stage, Afterglow and Rice Rush are ready.\n'+['/','/afterglow','/rice'].map(p=>'http://'+host+':'+port+p).join('\n'));
+});

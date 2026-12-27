@@ -8,11 +8,26 @@ const ctx=(w,h)=>createCanvas(w,h).getContext('2d')
 const names=['GPT','Claude','Gemini']
 const labels={clap:[.228,.37,.56,.75,.94,1.125],shy:[.17,.23,.34,.75,1.29,1.43]}
 const f=120, tileW=338,tileH=356, sheet=ctx(tileW*6,tileH*6)
+const beats=[.10,.17,.22,.27,.37,.55,.75,.94,1.125,1.29,1.35,1.43]
+const transitions=ctx(248*beats.length,356*6),detail=ctx(3*490,4*510)
 const T=(m,x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]
 const round=n=>Math.round(n*100)/100
 const summary=[],errors=[]
 function contours(r,p){
  const c=ctx(1,1),paths=[],fill=c.fill
+ if(p.clap>p.shy){
+  // The old fade painted a second resting hand behind the moving wrist.
+  // The only legitimate use of the original arm is a clipped garment seam.
+  const stack=[],save=c.save,restore=c.restore,clip=c.clip,image=c.drawImage
+  let clipped=false
+  c.save=function(){stack.push(clipped);save.call(c)}
+  c.restore=function(){clipped=stack.pop();restore.call(c)}
+  c.clip=function(...a){clipped=true;clip.apply(c,a)}
+  c.drawImage=function(img,...a){
+   if(img===r.arms.still||img===r.arms.right)assert(clipped,'Exposed the resting arm during applause')
+   image.call(c,img,...a)
+  }
+ }
  c.fill=function(q,...a){
   if(q instanceof Path2D&&q.toSVGString().startsWith('M-14 9')&&q.computeTightBounds()[1]<-59){
    const m=c.getTransform(),d=new Path2D()
@@ -58,6 +73,15 @@ function drawTile(r,p,row,col,note){
  Divas.draw(sheet,r,p)
  sheet.restore();sheet.fillStyle='#bfe4ff';sheet.font='12px sans-serif';sheet.fillText(note,x+5,y+16)
 }
+function inspect(c,r,p,row,col,w,h,scale,center,note){
+ const x=col*w,y=row*h
+ c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w-1,h-1);c.clip()
+ c.fillStyle='#222441';c.fillRect(0,0,w,h)
+ c.save();c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-522,-center)
+ Divas.draw(c,r,p);c.restore()
+ c.fillStyle='#11142dcc';c.fillRect(0,0,150,21);c.fillStyle='#f6e6bb'
+ c.font='12px sans-serif';c.fillText(note,5,15);c.restore()
+}
 ;(async()=>{
  const imgs=await full()
  for(const [i,name] of names.entries()){
@@ -66,6 +90,7 @@ function drawTile(r,p,row,col,note){
    const m=Motion.create(side),role=side?'alpha':'mio',shy=kind==='shy'
    const o=opts(id,{cast:role,lead:role,slots:[id,id],look:{x:side?.92:-.92,y:.16,tilt:side?.42:-.37}})
    let last=null,peak=0,held=0,contacts=0,releases=0,together=false,count=0,mid=[],dy=[],length=[],widest=0,closest=Infinity,depth=0
+   const projected=[],chinClearance=[],openClearance=[],wristHeight=[]
    const check=(test,why)=>{if(!test)errors.push([name,side,kind,round(k/f),why])}
    let k
    for(k=-60;k<=f*1.85;k++){
@@ -77,13 +102,39 @@ function drawTile(r,p,row,col,note){
     const joints=[0,1].map(j=>AdultArms.pairPose(r.arms,p,j))
     const palms=contours(r,p),{gap,seam}=distance(palms)
     const lift=joints[0].u
+    const chin=r.q.neck-1+5*p.pitch+6*p.bow-3*p.accent
+    if(!shy){
+     const upper=Math.min(...palms.map(({b})=>b[1]))-chin
+     check(upper>-19,'fingers too near mouth')
+     check(Math.abs(joints[0].ey-joints[1].ey)<.5,'uneven elbow line')
+     if(lift>=.999){
+      if(seam>=13){
+       chinClearance.push(upper)
+       check(upper>=0&&upper<=12,'contact must be just under chin')
+      }else if(gap>=78){
+       openClearance.push(upper)
+       check(upper>=-19&&upper<17,'open hands must frame the jaw')
+      }
+     }
+    }
     const curr=palms.map(({m,b},j)=>{
      const z=joints[j],{xW,yW,ex,ey}=z
      check(Math.hypot((j?1024-xW:xW)-m.e,yW-m.f)<.002,'painted hand slipped off wrist')
+     if(!shy){
+      const l=Math.hypot(xW-ex,yW-ey)
+      projected.push(l)
+      check(l>=70&&l<215,'forearm collapsed or stretched')
+     }
      if(lift>=.999){
       const y=(b[1]+b[3])/2
       mid.push(y);dy.push(ey-yW);length.push(Math.hypot(xW-ex,yW-ey))
-      check(b[1]>312&&y>348&&y<433&&b[3]<485,'held hand outside chest band')
+      if(shy)check(b[1]>312&&y>348&&y<433&&b[3]<485,'held hand outside chest band')
+      else{
+       wristHeight.push(yW-chin)
+       check(y>chin+34&&y<chin+85,'hand left collar band')
+       check(yW-chin>74&&yW-chin<130,'wrist left collarbone')
+       check(ey>495&&ey<545&&ex>343&&ex<374,'elbow outside sleeve')
+      }
       check(ey-yW>79&&ey-yW<202,'forearm slope')
      }
      return T(m,shy?5:14,shy?-32:-42)
@@ -98,18 +149,27 @@ function drawTile(r,p,row,col,note){
      else if(seam>=13&&!together){contacts++;together=true}
      else if(gap>42&&together){releases++;together=false}
     }
+    if(!shy){
+     const at=beats.findIndex(b=>Math.round(b*f)===k)
+     const note=name+' '+(side?'right':'left')+' '+round(t)+' s'
+     if(at>=0)inspect(transitions,r,p,i*2+side,at,248,356,.55,379,note)
+     if(at===4||at===5)inspect(detail,r,p,side*2+at-4,i,490,510,1.16,276,note)
+    }
     const col=labels[kind].map(x=>Math.round(x*f)).indexOf(k)
     if(!side&&col>=0)drawTile(r,p,(shy?3:0)+i,col,name+' '+kind+' '+round(t)+'s')
    }
    check(held>79,'hold too short')
    if(!shy)check(contacts===3&&releases>=2&&widest>75,'expected three contacts, two releases')
-   check(peak<58,'motion discontinuity')
+   if(!shy)check(chinClearance.length>=10&&openClearance.length>=10,'insufficient contact or release')
+   check(peak<(shy?58:35),'motion discontinuity')
    check(m.p[kind]<.003,'did not return to idle')
    const bounds=v=>[Math.min(...v),Math.max(...v)].map(round).join('–')
-   summary.push({name,side,kind,count,held,contacts,releases,closest:round(closest),widest:round(widest),deepest:depth,handY:bounds(mid),rise:bounds(dy),forearm:bounds(length),maxStep:round(peak)})
+   summary.push({name,side,kind,count,held,contacts,releases,closest:round(closest),widest:round(widest),deepest:depth,handY:bounds(mid),rise:bounds(dy),forearm:bounds(length),...shy?{}:{allLengths:bounds(projected),contactGap:bounds(chinClearance),openGap:bounds(openClearance),wristBelowChin:bounds(wristHeight)},maxStep:round(peak)})
   }
  }
  save('pair-study',sheet)
+ save('clap-transitions',transitions)
+ save('clap-contact',detail)
  fs.writeFileSync('qa/pair-study.json',JSON.stringify({summary,errors},null,2))
  console.table(summary)
  console.log({frames:summary.reduce((a,v)=>a+v.count,0),errors:errors.length},errors.slice(0,6))

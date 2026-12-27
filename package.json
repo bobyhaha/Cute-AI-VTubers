@@ -9,10 +9,12 @@
   "scripts": {
     "build": "node build.cjs && node rice-build.cjs && node novel/build.cjs",
     "start": "npm run build && node serve.cjs",
-    "test": "npm run build && node qa/all-faces.cjs && node qa/adult-pair-regression.cjs && node qa/adult-wave-regression.cjs --dense --cheek && node qa/occlusion.cjs && node qa/stream.cjs && node qa/rice.cjs && node novel/test.cjs && node qa/serve.cjs",
+    "test": "npm run build && node qa/all-faces.cjs && node qa/adult-pair-regression.cjs && node qa/adult-wave-regression.cjs --dense --cheek && node qa/occlusion.cjs && node qa/stream.cjs && node qa/rice.cjs && node novel/test.cjs && node qa/serve.cjs && node qa/talk.mjs",
     "poster": "node build.cjs && node poster.cjs && node stickers.cjs && node qa/gesture.cjs",
     "films": "node build.cjs && node film.cjs --close && node film.cjs",
-    "expressions": "node novel/build.cjs && node novel/test.cjs qa/scenes.jpg && node novel/contact.cjs"
+    "expressions": "node novel/build.cjs && node novel/test.cjs qa/scenes.jpg && node novel/contact.cjs",
+    "private": "npm run build && node private.cjs",
+    "build:web": "npm run build && node web/covers.cjs && node web/build.mjs && node web/test.mjs && node web/mount-test.mjs && node web/smoke-stream.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100",

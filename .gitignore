@@ -8,3 +8,9 @@ qa/*.jpg
 *.mp4
 *.mov
 *.zip
+
+.env
+.env.*
+web/vtubers.mjs
+web/afterglow-server.mjs
+web/*.webp

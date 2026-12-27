@@ -17,10 +17,23 @@
 @media(min-aspect-ratio:1/1) and (min-height:551px){#cover nav{max-width:38vw}#cover{padding:5vw}#shelf{left:5vw}}
 @media(max-height:550px){#cover nav{max-width:43vw}#cover button{min-height:35px;padding:6px 11px;min-width:85px}}
 #actions button{text-align:left}
+
+#aside{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe flex-end;padding:0 3vw max(15px,3vh,env(safe-area-inset-bottom));overflow:auto;background:linear-gradient(transparent 45%,#170c2766)}
+#aside article{margin:0 auto;padding:17px 25px;width:min(840px,100%)}
+#companion{font:italic bold 26px Georgia;color:#ffd199}
+#echo{font-size:14px;color:#e5cce1;overflow-wrap:anywhere;max-height:3em;overflow:auto}
+#reply{font-size:clamp(17px,1.45vw,21px);line-height:1.5;margin:8px 0 14px;max-height:22vh;overflow:auto;overflow-wrap:anywhere}
+#compose{display:flex;flex-wrap:wrap;gap:8px}
+#compose input{flex:1;min-width:0;padding:11px 17px;color:#fff7f1;border:1px solid #e7c3db77;border-radius:25px;background:#190e2599;font:16px Inter,sans-serif}
+#compose input::placeholder{color:#d0bcd1}
+#compose #pass{flex-basis:100%}
+#status{font:14px/1.4 Inter,sans-serif;color:#decfdf;margin-top:10px}
+@media(max-width:600px){#aside article{padding:14px}#status{font-size:13px}#aside button{padding:8px 12px}#aside{padding:0 10px max(10px,env(safe-area-inset-bottom))}}
+@media(max-height:550px) and (min-width:521px){#aside article{margin-right:0;width:66%;padding:10px 15px}#reply{font-size:16px}#status{font-size:12px}}
 </style></head><body>
 <canvas id="stage" aria-hidden="true"></canvas>
 <section id="cover"><small>✦ &nbsp; A Pocket Stage story</small><h1>Afterglow</h1><p>Three invitations. One summer night.</p><nav><button class="hot" id="begin">New story &nbsp; ›</button><button id="resume">Continue</button><button id="camera">Photo booth</button></nav><button id="shelf">✧ &nbsp; Memories</button></section>
-<section id="story" hidden><header><div><small id="tag"></small><span id="place"></span></div><nav><button id="save">Save</button><button id="load">Load</button><button id="log">Log</button><button id="home">Title</button></nav></header>
+<section id="story" hidden><header><div><small id="tag"></small><span id="place"></span></div><nav><button id="talk" class="hot" hidden>Talk</button><button id="save">Save</button><button id="load">Load</button><button id="log">Log</button><button id="home">Title</button></nav></header>
 <article><div id="words"><h2 id="name"></h2><p id="text" aria-live="polite"></p></div><div id="options"></div>
 <footer><button id="back">‹ Back</button><button id="auto">Auto</button><button id="speed">Instant</button><button id="hide">Hide</button><button id="next">Next &nbsp; ✦</button></footer></article></section>
 <section id="booth" hidden><nav aria-label="Photo booth">
@@ -29,5 +42,13 @@
 <label>Setting<select id="scene"></select></label>
 <button id="zoom">Close-up</button><button id="replay">Replay</button><button class="hot" id="photo">Save PNG</button><button id="leave">Title</button>
 </nav></section>
+<section id="aside" aria-label="Private conversation" hidden><article>
+<header><h2 id="companion"></h2><button id="return">Back to story</button></header>
+<p id="echo"></p><p id="reply" aria-live="polite"></p>
+<form id="compose" autocomplete="off">
+<input id="pass" type="password" hidden placeholder="Session code from terminal" autocomplete="off" aria-label="Session code" maxlength="32">
+<input id="message" aria-label="Your message" autocomplete="off" placeholder="Say something…   聊一聊" maxlength="400" required>
+<button class="hot" id="send" type="submit">Send</button></form>
+<p role="status" id="status"></p></article></section>
 <dialog id="modal"><h2 id="heading"></h2><div id="pages"></div><nav id="actions"></nav></dialog><span id="flash" hidden></span><div id="loader">✧ &nbsp; Afterglow</div>
 <script>@GAME@</script><script type="text/plain" id="font-license">@LICENSE@</script></body></html>

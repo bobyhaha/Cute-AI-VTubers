@@ -30,10 +30,21 @@ let measure
 const drawArm=AdultArms.draw,drawFace=DivaFace.draw
 AdultArms.draw=function(c,arms,p){
  if(!measure||p.i!==measure.slot)return drawArm(c,arms,p)
- const previous=c.fill,body=c.getTransform()
+ const previous=c.fill,image=c.drawImage,body=c.getTransform()
+ // The shoulder seam and elbow opening in the unrotated sleeve art.
+ const [sx,sy,ex,ey]=[[395,369,344,566],[396,373,343,578],[397,374,350,548]][arms.i]
+ c.drawImage=function(img,...args){
+  if(img===arms.coat.z){
+   const m=c.getTransform()
+   measure.opening=ix(m,ex,ey);measure.shoulder=ix(m,sx,sy)
+  }
+  return image.call(c,img,...args)
+ }
  measure.scale=Math.hypot(body.a,body.b)
  measure.rootX=ix(body,512,600)[0]
  c.fill=function(path,...other){
+  // The continuous forearm is painted about its own elbow before the palm.
+  if(path==null&&measure.opening&&!measure.elbow)measure.elbow=ix(c.getTransform(),0,0)
   if(path instanceof Path2D&&(path.toSVGString().match(/C/g)||[]).length>=14){
    const q=new Path2D(),t=c.getTransform()
    q.addPath(path,t)
@@ -41,11 +52,13 @@ AdultArms.draw=function(c,arms,p){
    if(bounds[2]-bounds[0]>15*measure.scale&&bounds[2]-bounds[0]<150*measure.scale){
     measure.palms.push(bounds)
     measure.wrist=ix(t,0,0)
+    const frame=path.computeTightBounds()
+    measure.contour=frame[2]-frame[0]
    }
   }
   return previous.call(c,path,...other)
  }
- try{return drawArm(c,arms,p)}finally{c.fill=previous}
+ try{return drawArm(c,arms,p)}finally{c.fill=previous;c.drawImage=image}
 }
 DivaFace.draw=function(c,r,p){
  if(measure&&p.i===measure.slot){
@@ -77,7 +90,8 @@ function tile(sheet,stage,sx,sy,sw,sh,dx,dy,dw,dh,txt){
    engine.reset()
    for(let k=0;k<60;k++)engine.tick(1/120,o)
    engine.cue('wave')
-   let last=null,peak=0;
+   let last=null,peak=0
+   const arcs={elbow:[],wrist:[],fingers:[]}
    for(let n=0;n<=frames.at(-1);n++){
     if(n)engine.tick(1/30,o)
     const col=frames.indexOf(n)
@@ -110,6 +124,22 @@ function tile(sheet,stage,sx,sy,sw,sh,dx,dy,dw,dh,txt){
       if(step>(hold?40:149))push(errors,layout+' '+tag+' wrist jump '+round(step)+' px')
      }
      last={n,x:wrist[0],y:wrist[1]}
+     const {shoulder,opening,elbow}=measure
+     if(!opening||!elbow)push(errors,tag+' missing elbow reference')
+     else{
+      const separation=Math.hypot(elbow[0]-opening[0],elbow[1]-opening[1])/scale
+      if(!Number.isFinite(separation)||separation>.05)push(errors,tag+' elbow detached from sleeve')
+      r.seamGap=round(separation)
+     }
+     if(hold&&elbow){
+      const reach=(elbow[0]-shoulder[0])*(slot?1:-1)/scale
+      if(reach<23||reach>77)push(errors,tag+' elbow outside relaxed range')
+      const length=Math.hypot(wrist[0]-elbow[0],wrist[1]-elbow[1])/scale
+      if(length<182||length>218)push(errors,tag+' forearm length')
+      arcs.elbow.push(reach);arcs.wrist.push((wrist[0]-elbow[0])/scale)
+      arcs.fingers.push(measure.contour)
+      Object.assign(r,{elbow:elbow.map(round),reach:round(reach),length:round(length)})
+     }
      if(hold){
       heights.push(r.cheekDistance)
       if(cheek&&Math.abs(r.cheekDistance)>95)push(errors,tag+' hold outside cheek band')
@@ -127,6 +157,10 @@ function tile(sheet,stage,sx,sy,sw,sh,dx,dy,dw,dh,txt){
     }
     const index=[7,13,22,49,55].indexOf(n)
     if(index>=0)tile(preview,stage,0,0,w,h,index*tw,(2*i+slot)*th,tw,th,tag+' '+(n/30).toFixed(2)+' s')
+   }
+   if(layout==='solo')for(const [part,delta] of Object.entries({elbow:6,wrist:30,fingers:1})){
+    const values=arcs[part]
+    if(!(Math.max(...values)-Math.min(...values)>delta))push(errors,tag+' stiff '+part)
    }
   }
   save('wave-check-'+layout,preview)

@@ -27,6 +27,7 @@ function shelf(){
  pop('Memories',lines,[['Scene replay',chapterList],...(mem.book?[['Load bookmark',()=>restore(mem.book)]]:[])])
 }
 
+/* @CHAT@ */
 let booth=false,closeup=false
 for(const [id,labels] of [['actor',cast],['pose',Object.values(direction).map(x=>x[0])],['scene',places]]){
  labels.forEach((txt,i)=>{const opt=document.createElement('option');opt.value=String(i);opt.textContent=txt;el(id).append(opt)})
@@ -56,6 +57,7 @@ function restore(book){
 function finish(){show=s.txt.length;set('text',s.txt)}
 function paint(){
  const prev=s;s=page[pos];start=time;show=0
+ showTalk()
  if(prev?.loc!==s.loc||prev?.person!==s.person){origin=time;fade=reduce?0:1}
  el('cover').hidden=true;el('story').hidden=false;set('tag',s.ch);set('place',places[s.loc]);set('name',s.who||'✧')
  set('text','');set('options','');el('next').hidden=!!s.opts;el('back').disabled=!pos
@@ -104,6 +106,7 @@ on('log',()=>{
  pop('Story so far',rows);dialog.scrollTop=dialog.scrollHeight
 })
 document.addEventListener('keydown',e=>{
+ if(chatting){if(e.key==='Escape'&&!e.isComposing)restoreStory();return}
  if(dialog.open||e.metaKey||e.altKey||e.ctrlKey||e.repeat||!rigs.length)return
  const k=e.key.toLowerCase()
  if(['enter',' '].includes(k)&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return
@@ -137,7 +140,7 @@ function frame(now){
  if(now-last<(reduce?66:30))return
  const dt=Math.min(.1,(now-last)*.001);last=now;time+=dt
  let age=time-start
- if(s&&!dialog.open){
+ if(s&&!chatting&&!dialog.open){
   if(show<s.txt.length){show=Math.max(show,Math.min(s.txt.length,Math.floor(age*42)));set('text',s.txt.slice(0,show))}
   if(auto&&!s.opts&&s.ending==null&&age>1.3+s.txt.length/19)advance()
  }
@@ -147,9 +150,9 @@ function frame(now){
  background(loc,w,h)
  const ids=group?[0,2,1]:[booth?+el('actor').value:s.person]
  for(const i of ids){
-  const hero=actors[i],act=booth?Object.keys(direction)[+el('pose').value]:s&&s.person===i?s.cue:''
+  const hero=actors[i],act=chatting?spokenCue:booth?Object.keys(direction)[+el('pose').value]:s&&s.person===i?s.cue:''
   const t=time+i*1.315,beat=booth?age%3.2:age
-  const {look,voice,mood,events}=direct(act,beat,t,!reduce&&!booth&&act&&beat<Math.min(5,s.txt.length/19))
+  const {look,voice,mood,events}=direct(act,beat,t,!reduce&&!booth&&act&&beat<Math.min(5,chatting?(pending?0:el('reply').textContent.length/16):s.txt.length/19))
   const opt={cast:'mio',lead:'mio',slots:[21+i,1],mood,voice,look}
   const steps=Math.ceil(dt*120)
   for(let k=0;k<steps;k++)hero.update(dt/steps,t-dt+(k+1)*dt/steps,0,opt,events)

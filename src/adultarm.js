@@ -535,30 +535,86 @@
   if(i===2&&u<.12){c.save();c.globalAlpha*=1-ease(u/.12);c.clip(new Path2D(sockets[i].seam));c.drawImage(right?data.right:data.still,146,534);c.restore()}
   c.restore()
  }
- // Palm rims ease together at the fingertips. The curved recess below the
- // index preserves a sliver of space between the two loosely cupped hands.
- function profile(c,q,far,open){
-  // Uncurl the outside fingers in succession on the rebound. Keep the
-  // contact edge fixed when the palms meet, including on the mirrored rig.
-  const f=open*(far?.78:1),a=7*f,b=3*f,d=4*f;
-  const outline='M-14 9 C-13 -7 -18 -12 -16 -27 Q-15 -37 -10 -47 '+
-    'Q'+(-7-a)+' -58 '+(-4-a)+' -63 C'+(-1-a)+' -70 '+(6-a)+' -68 '+(4-a)+' -62 L0 -50 '+
-    'Q'+(4-b)+' -66 '+(8-b)+' -77 C'+(10-b)+' -84 '+(17-b)+' -84 '+(16-b)+' -78 L'+(14-b)+' -66 '+
-    'Q18 -81 20 -89 C23 -95 30 -94 29 -86 Q32 -85 32 -81 L32 -65 C32 -55 29 -51 29 -44 '+
-    'Q29 -40 '+(31+d)+' '+(-37-d)+' C'+(34+d)+' '+(-31-d)+' 30 -21 24 -15 Q14 -6 13 10Z';
-  const skin=grad(c,-14,-43,32,-31,[q.edge,q.glint,q.light,q.light,q.edge]);
-  path(c,outline,skin,q.ink,1.4);
-  c.save();c.clip(new Path2D(outline));
-  path(c,'M-17 -29 Q-7 -13 2 -16 Q18 -8 32 -28 L26 -7 L13 11 L-16 12Z',grad(c,-6,-19,24,0,[q.edge+'31',q.dark+'90']));
-  path(c,'M2 -46 C13 -51 18 -44 7 -39 Q13 -44 2 -46 M14 -52 Q18 -56 26 -80 Q23 -64 14 -52 M-10 -40 L-4 -55 L-4 -45Z',q.dark+'79');
-  path(c,'M-13 -25 Q-12 -37 -6 -44 Q-9 -35 -7 -26 M2 -62 L9 -76 Q5 -61 2 -55 M15 -81 L22 -90 L16 -78','#fffdfabe');
-  path(c,'M29 -86 Q25 -86 23 -78 Q21 -68 14 -51 M'+(14-b)+' -66 Q12 -58 5 -47 M0 -50 L-3 -44',null,q.ink+'bf',1.08);
-  path(c,'M'+(31+d)+' '+(-37-d)+' C28 -41 24 -40 22 -35 Q20 -27 12 -24 Q21 -25 26 -34Z',q.dark+'56');
-  path(c,'M'+(31+d)+' '+(-37-d)+' Q26 -43 22 -34 Q19 -27 13 -24 M-5 -14 Q2 -10 7 -12',null,q.ink+'be',1.01);
-  path(c,'M22 -68 L25 -67 M12 -65 L15 -64 M3 -55 L5 -54 M-7 -40 L-3 -39 M4 -43 L8 -42 M14 -46 L17 -45 M24 -31 Q27 -30 28 -32',null,q.ink+'4c',.85);
-  path(c,'M'+(-3-a)+' -62 q3 -5 6 -3 q1 2 -1 5 l-3 4 q-3 1 -3 -2Z M'+(10-b)+' -77 q2 -4 5 -2 l-3 6 q-2 2 -3 0Z  M22 -87 Q24 -92 27 -89 L26 -87 L22 -84Z','#fff9f1a8',q.dark+'88',.6);
-  if(far)path(c,'M16 -45 Q25 -54 29 -86 L35 -83 L37 -14 L21 -3 Q28 -17 24 -28Z','#965a5822');
+ // Cupped palms seen obliquely. On the rebound the web opens and the
+ // four fingers uncurl together, with the index pad last off the seam.
+ function profile(c,q,far,open,bend){
+  const f=open*(far?.93:1)
+  const v=(a,b)=>a+(b-a)*f
+  const shape=new Path2D()
+  // The exposed wrist turns with the cuff. End the two outlines under
+  // its lip and leave the transverse edge uninked inside the sleeve.
+  const base=(x,y)=>[x*cos(bend)-y*sin(bend),x*sin(bend)+y*cos(bend)]
+  shape.moveTo(...base(-12.6,17))
+  shape.bezierCurveTo(...base(-12.6,1),v(-5,-14),-13,v(-5,-15),-27)
+  // Cubic controls at contact and release, in atlas units.
+  function curve(...points){
+   const xy=[]
+   for(let n=0;n<6;n++)xy.push(v(points[n],points[n+6]))
+   shape.bezierCurveTo(...xy)
+  }
+  curve(-6,-34,-7,-40,-7,-44,    -16,-34,-14,-39,-14,-44)
+  // Pinky. The outer edge of the palm leads into the shorter finger.
+  curve(-7,-52,-7,-59,-6,-65,     -14,-53,-13,-60,-12,-65)
+  curve(-5,-69,0,-69,0,-64,       -11,-70,-6,-70,-6,-64)
+  curve(0,-60,0,-58,.5,-55,        -6,-60,-6,-57,-5,-54)
+  // Ring, middle and index, each on its own shallow arc.
+  curve(.9,-65,1.6,-75,2.4,-80,        -6,-64,-5,-75,-4,-80)
+  curve(3.5,-85,8.6,-84,8.6,-79,        -3,-86,3,-85,3,-79)
+  curve(8.6,-73,8.6,-66,9,-61,        3,-73,3,-69,4,-63)
+  curve(9,-73,9,-82,10,-88,       4,-72,4,-81,6,-88)
+  curve(11,-94,17,-95,17,-88,     7,-95,13,-95,13,-88)
+  curve(17,-82,16,-76,16,-69,     13,-83,12,-73,12,-67)
+  curve(16,-74,16,-79,17,-82,     13,-74,14,-79,15,-82)
+  curve(18,-87,23,-86,23,-80,     17,-89,23,-87,22,-80)
+  curve(23,-73,23,-63,23,-54,     21,-71,19,-61,20,-51)
+  // The thumb curves toward the index and folds behind it on contact.
+  const thumb=ease((f-.19)/.64)
+  const edge=v(23,20)
+  const u=(x,y)=>x+(y-x)*thumb
+  shape.bezierCurveTo(edge,-48,edge-thumb,-43,edge,-40)
+  shape.bezierCurveTo(edge+4*thumb,-40,edge+3*thumb,u(-40,-50),edge+6*thumb,u(-39,-54))
+  shape.bezierCurveTo(edge+9*thumb,u(-38,-60),edge+14*thumb,u(-37,-56),edge+13*thumb,u(-36,-50))
+  shape.bezierCurveTo(edge+11*thumb,u(-35,-39),edge+14*thumb,-32,u(22,26),u(-30,-22))
+  shape.bezierCurveTo(v(20,23),-17,...base(12.6,-4),...base(12.6,17))
+  const skin=grad(c,v(-13,-16),-44,v(24,34),-35,[q.edge,q.light,q.glint,q.light,q.edge])
+  c.fillStyle=skin;c.fill(shape)
+  c.save();c.clip(shape)
+  const facing=grad(c,9,-41,24,-41,['#fff5ed00',q.edge+'53',q.dark+'b3'])
+  c.save();c.globalAlpha*=(1-f)*.84;c.fillStyle=facing;c.fillRect(7,-90,21,97);c.restore()
+  const heel=grad(c,-3,-25,-3,12,[q.edge+'00',q.dark+'a4'])
+  path(c,'M-21 -42 C-12 -15 4 -9 26 -32 L29 21 H-30Z',heel)
+  const pad=c.createRadialGradient(13,-24,0,13,-24,23)
+  pad.addColorStop(0,q.dark+'3a');pad.addColorStop(1,q.edge+'00')
+  c.fillStyle=pad;c.fillRect(-16,-52,54,56)
+  function line(x,y,u,w,a,b){
+   const d=new Path2D()
+   d.moveTo(x,y);d.quadraticCurveTo(u,w,a,b)
+   d.quadraticCurveTo(u-1.85,w+.25,x-.3,y)
+   c.fillStyle=q.ink+'d6';c.fill(d)
+  }
+  // Taper each division before the crease, leaving the palm uncluttered.
+  line(v(.5,-5),v(-55,-54),v(-1,-5),-48,v(-2,-5),-42)
+  line(v(9,4),v(-61,-63),v(7,4),-54,v(4,3),-45)
+  line(v(16,12),v(-69,-67),v(16,12),-56,v(12,10),-44)
+  c.save();c.globalAlpha*=thumb
+  path(c,'M21 -41 Q17 -40 12 -26 Q16 -36 22 -37 M-14 -39 Q-8 -40 1 -37 Q-11 -43 -14 -39',q.dark+'80')
+  line(21,-39,12,-35,12,-21)
+  c.save();c.translate(6*(thumb-1),14*(1-thumb));
+  path(c,'M33 -54 Q30 -52 28 -49 Q30 -50 32 -48','#fff9f3a3');c.restore()
+  path(c,'M26 -47 Q27 -43 31 -45 M-11 -53 L-9 -52 M-3 -62 L0 -61 M6 -67 L9 -66 M14 -64 L17 -63',null,q.ink+'4a',.75)
+  // Soft half-tone on the outer knuckles.
+  path(c,'M-17 -26 Q-13 -30 -11 -44 Q-12 -36 -9 -31 Q-12 -24 -6 -17 Q-14 -19 -17 -26',q.dark+'42')
+  path(c,'M-12 -29 Q-9 -27 -5 -27 Q-9 -26 -12 -29 M-1 -14 Q6 -11 9 -14 Q6 -10 -1 -14',q.ink+'4b')
+  path(c,'M-9 -46 Q-1 -48 7 -43 Q-2 -46 -9 -46 M14 -23 Q15 -29 22 -32 Q16 -28 14 -23','#fffafb9d')
   c.restore()
+  for(const [x,y] of [[v(-6,-12),-64],[v(2.4,-4),-79],[v(10,6),-88],[v(17,15),-82]]){
+   c.save();c.translate(x,y)
+   path(c,'M1 1 Q2 -5 5 -3 Q3 -3 1 1 M1 4 L1 10 L3 3Z','#fffaf5bf')
+   path(c,'M-.5 8 Q1 5 1 1 Q-.5 2 -.5 8',q.dark+'86')
+   c.restore()
+  }
+  c.restore()
+  c.strokeStyle=q.ink;c.lineWidth=1.23;c.stroke(shape)
  }
  // A separate relaxed curl for the bashful pose. The fingertips turn into
  // the palm in order, with the thumb across the first two joints.
@@ -598,23 +654,23 @@
   const chin=[283,267,286][i]+5*(p.pitch||0)+6*(p.bow||0)-3*(p.accent||0);
   const dominant=i===1?-1:1,lead=side*dominant;
   const lull=ease((age-.58)/.16),settle=ease((age-.97)/.18);
-  const travel=(41-5*lull-10*settle)*(1+lead*.28);
-  const tx=480-travel*spread,ty=chin+100+spread*(4-5*lead)+1.5*kick+5*settle*spread;
-  const ex1=[364,361,366][i]-8*spread+2*lead+2*kick;
+  const travel=(52-5*lull-10*settle)*(1+lead*.17);
+  const tx=489-travel*spread,ty=chin+100+spread*(4-3*lead)+1.5*kick+5*settle*spread;
+  const ex1=[364,361,366][i]-3*spread+2*lead+2*kick;
   const ey1=[523,516,520][i]+spread*6+lead*(3.5-2*press)+3.5*kick;
-  const ex=x+(ex1-x)*k-(closing?47:52)*mid,ey=y+(ey1-y)*k+mid*(closing?19:9);
+  const ex=x+(ex1-x)*k-(closing?53:52)*mid,ey=y+(ey1-y)*k+mid*(closing?19:9);
   const rise=PI+bend0,lift=u*.84+k*.16+mid*(lead*.021+(closing?-.047:.012));
   const startLength=Math.hypot(x-wx,wy-y),finalLength=Math.hypot(tx-ex1,ty-ey1);
-  const length=(startLength+(finalLength-startLength)*k)*(1-.307*mid);
+  const length=(startLength+(finalLength-startLength)*k)*(1-.254*mid);
   const angle=rise+(atan2(tx-ex1,ey1-ty)-rise)*lift;
   // Fingertips trail the wrists on the lift. Turn outward in the release.
-  const opening=spread*(.2+.061*lead+.038*sin(16*age));
+  const opening=spread*(.148+.009*lead+.020*sin(16*age));
   const turn=(rise-.1)*(1-lift)-opening*lift+mid*(closing?-.13:.18);
-  const reach=96*max(0,sin(turn))+max(0,cos(turn))*36;
+  const reach=94*max(0,sin(turn))+max(0,cos(turn))*(27+10*spread*k);
   const x0=min(ex+sin(angle)*length-5*mid,512-reach-20*mid+4*k);
   const y0=ey-cos(angle)*length;
-  const roll=([.113,-.129,.099][i]+.023*sin(4*t)+dominant*.03*spread)*ease((u-.63)/.37);
-  const a=side*(512-x0),b=42+side*4.4*k;
+  const roll=([.032,-.038,.028][i]+.015*sin(4*t)+dominant*.008*spread)*ease((u-.63)/.37);
+  const a=side*(512-x0),b=42+side*3.2*k;
   const drift=k*(4*(p.yaw||0)-dominant*(10+2*sin(7*age)))*k;
   const px=512+drift+a*cos(roll)-b*sin(roll);
   return {ex,ey,xW:j?1024-px:px,yW:y0-42+a*sin(roll)+b*cos(roll),turn:turn-side*roll,k,u,shy,press,bend0}
@@ -775,12 +831,21 @@
   c.save();c.translate(xW,yW);
   const roll=dir-bend0;
   c.save();c.rotate(turn);
-  if(shy)tucked(c,q);else profile(c,q,j,(1-press)*k);
+  if(shy)tucked(c,q);else profile(c,q,j,(1-press)*k,dir+PI-turn);
   c.restore();
   // Foreshorten the sleeve along the same axis as the moving arm.
   if(!shy){c.rotate(dir);c.scale(1,min(1,length/[86,146,132][i]));c.rotate(-dir)}
   if(!shy&&i===2){c.rotate(dir);c.translate(0,-7*k);c.rotate(-dir)}
-  c.rotate(roll);c.translate(-wx,-wy);c.drawImage(cuff,146,534);
+  c.rotate(roll);c.translate(-wx,-wy);
+  // Exclude the piece of the resting wrist baked into the two ruffles.
+  // The turning wrist continues underneath the illustrated edge.
+  if(i&&!shy){
+   const mask=new Path2D(i===1?
+    'M253 762 L259 760 L264 756 Q271 766 279 767 L277 786 L244 776Z':
+    'M269 705 L276 704 L282 694 L292 702 L289 710 L292 713 L290 733 L255 716Z')
+   mask.rect(146,534,265,400)
+   c.save();c.clip(mask,'evenodd');c.drawImage(cuff,146,534);c.restore()
+  }else c.drawImage(cuff,146,534);
   if(i===1){
    // Gold piping closes the foreshortened top of the buttoned cuff.
    path(c,'M292 642 Q320 643 346 668 L340 683 Q311 656 285 661Z',grad(c,287,650,341,671,['#ac7461','#f8dcc6','#fff3e3','#d9b09c','#b07964']),'#925d4b',1.15);

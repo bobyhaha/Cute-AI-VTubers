@@ -55,15 +55,44 @@ function contours(r,p){
   }
  }
  c.fill=function(q,...a){
-  if(q instanceof Path2D&&q.toSVGString().startsWith('M-14 9')&&q.computeTightBounds()[1]<-59){
+  if(!(q instanceof Path2D))return fill.call(c,q,...a)
+  // Both hand paths extend from just below the wrist to the fingertips.
+  const [left,top,right,bottom]=q.computeTightBounds()
+  if(left<0&&left>-35&&right>12&&right<47&&top<-59&&top>-102&&(top<-88||q.toSVGString().startsWith("M-14 9"))&&bottom>0&&bottom<28){
    const m=c.getTransform(),d=new Path2D()
-   d.addPath(q,m);paths.push({m,d,b:d.computeTightBounds()})
+   d.addPath(q,m);paths.push({m,d,b:d.computeTightBounds(),local:q})
   }
   return fill.call(c,q,...a)
  }
  AdultArms.draw(c,r.arms,p)
  assert.equal(paths.length,2,'Two hand contours required for paired gestures')
  return paths
+}
+// In wrist coordinates, follow the top of the rendered silhouette. Count
+// separate peaks only if the valley between them is at least 2 atlas units
+// deep. This catches a fused middle/index even when hand spacing is right.
+const fingers=ctx(240,240)
+function peaks(path){
+ fingers.resetTransform();fingers.clearRect(0,0,240,240)
+ fingers.scale(4,4);fingers.translate(20,98);fingers.fill(path)
+ const pixels=fingers.getImageData(0,0,240,240).data
+ const tips=[]
+ let peak=240,valley=240,fall=false
+ for(let x=0;x<240;x++){
+  let y=0
+  while(y<240&&pixels[(y*240+x)*4+3]<128)y++
+  if(!fall){
+   peak=Math.min(y,peak)
+   if(y-peak>=8){
+    tips.push(peak/4-98)
+    valley=y;fall=true
+   }
+  }else{
+   valley=Math.max(valley,y)
+   if(valley-y>=8){peak=y;fall=false}
+  }
+ }
+ return tips
 }
 // Sample signed horizontal separation of the two profile shapes along each
 // shared row at twice the atlas resolution. 0 means the two shapes touch.
@@ -116,6 +145,7 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
    const m=Motion.create(side),role=side?'alpha':'mio',shy=kind==='shy'
    const o=opts(id,{cast:role,lead:role,slots:[id,id],look:{x:side?.92:-.92,y:.16,tilt:side?.42:-.37}})
    let last=null,peak=0,held=0,contacts=0,releases=0,together=false,count=0,mid=[],dy=[],length=[],widest=0,closest=Infinity,depth=0
+   let checkedHands=0,openHands=0,pressedHands=0
    const projected=[],chinClearance=[],openClearance=[],wristHeight=[]
    const check=(test,why)=>{if(!test)errors.push([name,side,kind,round(k/f),why])}
    let k
@@ -135,6 +165,19 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
      check(upper>-19,'fingers too near mouth')
      check(Math.abs(joints[0].ey-joints[1].ey)<=7.01,'elbow stagger exceeded seven units')
      if(lift>=.999){
+      for(const {local} of palms){
+       const tips=peaks(local)
+       checkedHands++
+       check(tips.length>=4&&tips.length<=5,'four distinct fingertips required: '+tips)
+       check(tips[2]<tips[1]&&tips[2]<tips[3]&&tips[0]>tips[1],'finger lengths out of order')
+       if(joints[0].press<.1){
+        openHands++
+        check(tips.length===5&&tips[4]>tips[0],'missing open thumb: '+tips)
+       }else if(seam>=13){
+        pressedHands++
+        check(tips.length===4,'thumb must tuck at contact')
+       }
+      }
       if(seam>=13){
        chinClearance.push(upper)
        check(upper>=0&&upper<=12,'contact must be just under chin')
@@ -185,13 +228,14 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
     const col=labels[kind].map(x=>Math.round(x*f)).indexOf(k)
     if(!side&&col>=0)drawTile(r,p,(shy?3:0)+i,col,name+' '+kind+' '+round(t)+'s')
    }
+   if(!shy)check(checkedHands===2*held&&openHands>=10&&pressedHands>=16,'insufficient hand samples')
    check(held>79,'hold too short')
    if(!shy)check(contacts===3&&releases>=2&&widest>75,'expected three contacts, two releases')
    if(!shy)check(chinClearance.length>=10&&openClearance.length>=10,'insufficient contact or release')
    check(peak<(shy?58:35),'motion discontinuity')
    check(m.p[kind]<.003,'did not return to idle')
    const bounds=v=>[Math.min(...v),Math.max(...v)].map(round).join('–')
-   summary.push({name,side,kind,count,held,contacts,releases,closest:round(closest),widest:round(widest),deepest:depth,handY:bounds(mid),rise:bounds(dy),forearm:bounds(length),...shy?{}:{allLengths:bounds(projected),contactGap:bounds(chinClearance),openGap:bounds(openClearance),wristBelowChin:bounds(wristHeight)},maxStep:round(peak)})
+   summary.push({name,side,kind,count,held,checkedHands,openHands,pressedHands,contacts,releases,closest:round(closest),widest:round(widest),deepest:depth,handY:bounds(mid),rise:bounds(dy),forearm:bounds(length),...shy?{}:{allLengths:bounds(projected),contactGap:bounds(chinClearance),openGap:bounds(openClearance),wristBelowChin:bounds(wristHeight)},maxStep:round(peak)})
   }
  }
  save('pair-study',sheet)

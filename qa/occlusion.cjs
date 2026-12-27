@@ -116,3 +116,61 @@ const assert=require('node:assert/strict');
   console.log('wave composite',id,side,{frames})
  }
 })()
+
+// Gemini's resting drape was visible through her raised arms. Probe the
+// fabric in the composite, including the clearance under each moving hem.
+// These boxes avoid the gold waist chain and the light skirt embroidery.
+;(async()=>{
+ const imgs=await full(),r=Divas.make(imgs[10],23,...imgs.slice(11,14))
+ const c=createCanvas(1024,325).getContext('2d')
+ c.translate(0,-460)
+ function scan(side,x,y,w,h){
+  const pixels=c.getImageData(side?1024-x-w:x,y-460,w,h).data
+  let bottom=-1,light=0
+  for(let n=0;n<pixels.length;n+=4){
+   assert(pixels[n+3]>=230,'hole behind Gemini sleeve')
+   if(pixels[n]>151&&pixels[n+1]>154&&pixels[n+2]>149){
+    bottom=y+Math.floor(n/(4*w));light++
+   }
+  }
+  return {bottom,light}
+ }
+ const rest=[]
+ function paint(p){
+  c.clearRect(0,460,1024,325)
+  AdultArms.base(c,r.body,r.arms,p)
+  AdultArms.draw(c,r.arms,p)
+  return [0,1].map(side=>({
+   hem:scan(side,284,540,69,108),
+   wrist:scan(side,242,706,37,51).light,
+   shoulder:scan(side,363,465,27,34).light
+  }))
+ }
+ for(const kind of ['clap','shy']){
+  const m=Motion.create(0),o=opts(23),bottoms=[[],[]]
+  for(let k=-25;k<=222;k++){
+   m.update(1/120,k/120,0,o,[[0,kind]])
+   if(k<0)continue
+   const samples=paint(m.p)
+   if(k===0){
+    for(const s of samples)assert(s.hem.light>4000&&s.wrist>1000&&s.shoulder>300,'missing idle sleeve')
+    rest.splice(0,2,...samples)
+   }
+   if(k===222)assert.deepEqual(samples,rest,'sleeves failed to return to idle')
+   for(const [side,s] of samples.entries()){
+    const pose=AdultArms.pairPose(r.arms,m.p,side)
+    if(pose.u<.999)continue
+    assert.equal(s.wrist,0,'resting wrist still visible')
+    assert(s.hem.light>500&&s.hem.bottom>pose.ey+45,'lost hanging silk')
+    assert(s.hem.bottom<pose.ey+(kind==='clap'?80:94),'fabric left at hip')
+    bottoms[side].push(s.hem.bottom)
+   }
+  }
+  for(const ys of bottoms){
+   assert(ys.length>=95)
+   if(kind==='clap')assert(Math.max(...ys)-Math.min(...ys)>=6,'hem never followed elbow')
+   for(let n=1;n<ys.length;n++)assert(Math.abs(ys[n]-ys[n-1])<9,'sleeve jumped')
+  }
+  console.log('Gemini',kind,'sleeve frames per side',bottoms[0].length)
+ }
+})()

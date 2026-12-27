@@ -68,12 +68,6 @@
    path(c,'M218 744 Q204 796 229 818 M263 693 Q253 780 287 816 M312 700 Q289 753 295 784',null,'#721f19b8');
    path(c,'M183 729 C165 778 222 794 246 847 Q221 811 219 796 C218 779 171 750 183 729Z','#d05d3b','#973624');
    path(c,'M236 688 Q239 747 273 835 Q252 756 236 688Z','#d66a3d');
-  }else{
-   path(c,'M270 626 C181 674 214 803 166 879 Q231 857 274 786 L342 668Z',grad(c,219,707,297,754,['#754cbc','#a774e2','#6c46ad','#4b3686','#423581']),'#493682');
-   path(c,'M279 645 C169 747 295 771 165 879 C245 830 252 806 238 749 Q232 698 279 645Z','#c987f36f');
-   path(c,'M292 648 C243 725 291 732 224 844 C282 784 302 707 292 648Z','#301f6963');
-   path(c,'M198 853 C290 791 207 773 260 683 M257 802 Q282 778 317 682',null,'#543474');
-   path(c,'M244 849 Q308 749 351 650 L371 664 L298 794Z','#36215e','#2f1e4b')
   }
   c.restore()
  }
@@ -87,7 +81,12 @@
   for(const dir of [1,-1]){
    const slot=dir<0?1024-411:146;
    const raw=c.getImageData(slot,534,265,400);
-   c.save();if(dir<0){c.translate(1024,0);c.scale(-1,1)}back(c,p,i);ribbons(c,i);c.restore();
+   c.save()
+   if(dir<0){c.translate(1024,0);c.scale(-1,1)}
+   // The idle sprite starts at row 534. Never repaint above its boundary.
+   if(i===2)c.drawImage(parts.coat.locks,0,89,261,346,150,534,261,346)
+   else{back(c,p,i);ribbons(c,i)}
+   c.restore();
    const repaint=c.getImageData(slot,534,265,400);
    const tone=document.createElement('canvas');tone.width=265;tone.height=400;
    const brush=tone.getContext('2d');brush.translate(-146,-534);
@@ -246,6 +245,17 @@
   path(c,cat?'M411 378 Q397 415 410 441 L416 463 Q427 486 431 499 Q419 520 411 563 Q405 590 372 624 Q397 674 341 683':'M418 399 C396 434 409 457 424 468 Q431 510 422 552 L413 566',null,ink,1.3)
  }
  function base(c,body,data,p){
+  const pairedGemini=data?.i===2&&max(p.clap||0,p.shy||0)>.003
+  if(pairedGemini&&!(p.wave>.002)){
+   c.drawImage(body,0,0)
+   for(let j=0;j<2;j++){
+    c.save()
+    if(j){c.translate(1024,0);c.scale(-1,1)}
+    c.drawImage(data.coat.locks,150,445)
+    c.restore()
+   }
+   return
+  }
   if(data?.i===0){
    c.drawImage(body,0,0)
    const pair=max(p.clap||0,p.shy||0)
@@ -267,6 +277,10 @@
   cut.rect(-2,-2,1028,1540);if(shift>=1)c.clip(cut,'evenodd');
   if(right){c.translate(1024,0);c.scale(-1,1)}
   c.drawImage(body,0,0);c.restore();
+  // A wave can start while the opposite hand is finishing a clap.
+  if(pairedGemini){
+   c.save();c.translate(1024,0);c.scale(-1,1);c.drawImage(data.coat.locks,150,445);c.restore()
+  }
   c.globalAlpha*=shift;c.drawImage(data.coat.back,180,310);
   c.restore()
  }
@@ -296,7 +310,7 @@
   back.width=270;back.height=605;const b=back.getContext('2d');
   if(i===1)teaLocks(b);
   else{b.translate(-180,-310);hair(b,i);b.setTransform(1,0,0,1,0,0);fadeLocks(b,i)}
-  return {z,art,back,...(i===0?dragonArt(img,c):{})}
+  return {z,art,back,...(i===0?dragonArt(img,c):i===2?geminiArt(img,b):{})}
  }
  // The silver pauldron, cloth and forearm are three different pieces.
  // Anchor the clavicle in the original atlas. The armband travels along
@@ -775,9 +789,89 @@
   }
  }
 
- function geminiElbow(c,data,ex,ey,k){
+ // Prepare the occluded hair and the hanging silk as independent layers.
+ // Both are built before the relaxed wrist is removed from the illustration.
+ function geminiArt(img,wave){
+  const locks=document.createElement('canvas'),silk=document.createElement('canvas')
+  locks.width=295;locks.height=435
+  const b=locks.getContext('2d');b.translate(-150,-445)
+  // Follow the edge of the cape. The clasp, waist chain, outer curls and
+  // tail stay in the untouched body layer.
+  const edge='M351 464 Q314 487 315 511 C305 551 270 570 240 617 Q223 638 230 672 Q209 699 205 726 C199 765 209 810 222 833 Q238 848 252 828 L347 684 Q382 676 375 624 Q410 604 408 584 L419 510 L426 491 Q393 473 351 464Z'
+  b.save();b.clip(new Path2D(edge))
+  const under=grad(b,289,674,351,705,['#674094','#594094','#413275','#35255d','#3e3069'])
+  b.fillStyle=under;b.fillRect(150,445,295,435)
+  // Carry the painted strand texture behind the sleeve, in the direction
+  // of each curl. Sample only the lock outside the relaxed hand.
+  function lock(d,start,end,axis,w,shade){
+   b.save();b.clip(new Path2D(d))
+   for(let y=start;y<end;y++){
+    const t=(y-start)/(end-start),v=682+99*t
+    const sx=204-17*sin(t*2.15)+14*(1-t)**5
+    b.drawImage(img,sx-5,v,30,1,axis(t)-w/2,y,w,1)
+   }
+   b.fillStyle=shade;b.fillRect(150,start,295,end-start)
+   b.restore()
+   path(b,d,null,'#33215d99',1.25)
+  }
+  lock('M408 442 C339 561 304 612 295 754 C326 664 399 649 407 573 Q412 511 408 442Z',
+   458,765,t=>404-94*t-10*sin(PI*t),129,'#17155678')
+  lock('M349 437 C350 576 208 557 194 757 Q260 690 294 601 Q328 547 349 437Z',
+   458,761,t=>350-146*t+12*sin(2*PI*t),102,'#32207653')
+  lock('M369 508 C316 568 275 654 256 729 Q231 784 236 839 C280 737 337 730 342 650 Q343 588 369 508Z',
+   505,842,t=>351-103*t-11*sin(PI*2*t),91,'#2e1b6979')
+  lock('M388 475 C312 594 240 588 228 708 Q199 765 250 844 C281 791 275 759 297 707 C325 632 315 603 388 475Z',
+   475,846,t=>394-157*t-47*sin(PI*t),109,'#431e891d')
+  path(b,'M391 473 C335 579 248 615 233 716 C218 799 249 797 237 844 C266 774 232 761 260 683 C290 600 356 561 391 473Z',
+   grad(b,221,671,287,713,['#7544b885','#f297ff68','#7444b74f']),'#4f2f8869',1.25)
+  path(b,'M324 567 C273 624 225 631 231 749 C244 675 254 646 324 567 M258 802 C285 705 275 667 326 597 Q291 665 291 692 Q276 764 258 802','#361f725f')
+  path(b,'M349 543 Q326 576 289 615 Q327 580 349 543 M259 669 C237 697 243 756 239 764 Q235 686 259 669 M285 728 Q315 676 321 609 Q312 687 285 728 M361 554 Q336 611 330 646 Q344 593 361 554','#eaa6ff61')
+  path(b,'M317 577 Q268 626 260 665 M245 716 Q241 777 249 811 M280 683 Q294 620 323 581',null,'#ecbcff59',1.6)
+  path(b,'M351 569 Q356 607 328 663 Q360 613 351 569 M373 543 Q371 607 332 653 Q381 605 373 543 M274 772 Q313 706 316 656 Q312 717 274 772 M341 678 Q378 640 395 583 Q397 633 341 678','#a393f558')
+  path(b,'M405 520 Q403 590 360 628 Q392 599 392 545 M331 626 Q350 664 269 761 Q326 693 331 626','#3023676d')
+  b.restore()
+  // Blend the cut into the original curl without fading over the old wrist.
+  const pixels=b.getImageData(0,0,295,435),rgba=pixels.data
+  for(let y=0;y<435;y++)for(let x=0;x<295;x++){
+   const u=x+150,v=y+445
+   const left=v<630?342-(v-475)*.64:v<690?242-(v-630)*.21:v<755?229-(v-690)*.33:207
+   rgba[(y*295+x)*4+3]*=ease((u-left+14)/24)*ease((829-v)/18)
+  }
+  b.resetTransform();b.clearRect(0,0,295,435);b.putImageData(pixels,0,0)
+  // Join the lower locks to the higher shoulder cut used by a wave.
+  // Fade within the hair, keeping the original shoulder intact at rest.
+  for(let y=0;y<435;y++)for(let x=0;x<295;x++)rgba[4*(y*295+x)+3]*=ease((y-31)/67)
+  const mix=document.createElement('canvas');mix.width=295;mix.height=435
+  mix.getContext('2d').putImageData(pixels,0,0)
+  wave.drawImage(mix,-30,135)
+  // Follow the scalloped hem, replacing the part concealed by the cuff
+  // with the inside of the bell. The outer folds keep the atlas texture.
+  silk.width=204;silk.height=250
+  const h=silk.getContext('2d');h.translate(-230,-450)
+  const hem='M355 463 L345 483 Q330 495 333 508 L341 521 Q321 554 256 626 C244 637 255 661 271 671 Q282 657 303 665 Q316 674 325 683 C337 673 369 680 370 659 L370 620 Q409 602 404 578 Q414 538 411 494 L391 468Z'
+  h.lineJoin='round'
+  h.save();h.clip(new Path2D(hem));h.drawImage(img,0,0)
+  path(h,'M257 636 Q293 624 339 566 L348 599 Q315 638 347 684 L250 694Z',
+   grad(h,268,621,343,645,['#82629c','#baa3cc','#a181b6','#c1add3','#856b9f']),'#82679a',1)
+  path(h,'M277 664 Q294 648 315 669 L330 683 Q341 663 359 665 Q341 645 336 601 Q311 630 277 664Z',
+   grad(h,290,638,351,658,['#9376ac','#ddd0eb','#8568a6','#c7a9d4']),'#7b5c98',1)
+  h.save()
+  // The underside of the original frill supplies the small
+  // folds where the wrist had obscured the lining.
+  h.clip(new Path2D('M255 635 Q308 620 332 588 Q332 631 366 671 L301 695 L253 674Z'))
+  h.globalAlpha=.68;h.drawImage(img,334,446,76,52,247,588,132,113);h.restore()
+  path(h,'M264 659 Q274 638 309 620 Q291 637 280 662 M308 666 Q324 663 334 616 Q328 654 342 680',grad(h,270,624,316,682,['#fae8fa06','#8366a85a','#5b4b909f']))
+  path(h,'M296 656 Q313 640 316 628 Q317 639 296 656 M345 664 Q342 657 342 647 L355 663Z','#ffffffe0')
+  h.restore()
+  path(h,'M255 642 C257 657 271 661 271 671 Q282 657 303 665 Q316 674 325 683 C337 673 369 680 370 659 L370 620 Q409 602 404 578',null,'#6a517f',2)
+  path(h,'M257 642 C260 654 270 659 272 667 Q285 655 303 663 Q313 669 325 680 C335 671 366 678 368 658',null,'#fff1c7',1.7)
+  return {locks,silk}
+ }
+ function geminiElbow(c,data,ex,ey,k,kick){
   const rig=sockets[2],sx=373,sy=469,r=rig.rad+2.6*k;
   const length=Math.hypot(ex-sx,ey-sy)
+  // Hang the fabric from the armband. The folds gather behind the elbow
+  // while the forearm moves independently in front of the opening.
   c.save();c.translate(sx,sy);c.rotate(atan2(sx-ex,ey-sy));
   c.scale(1,length/100);
   const d=new Path2D()
@@ -787,6 +881,12 @@
   c.fill(d);c.lineWidth=1.3;c.strokeStyle=rig.edge;c.stroke(d);c.clip(d)
   path(c,'M-24 7 Q0 35 22 8 L21 15 Q11 29 9 58 L11 24 Q0 34 -10 22 Q-18 46 -10 74 Q-21 61 -20 22Z M19 63 Q-5 84 -22 80 Q5 87 19 63','#653e8559')
   path(c,'M-11 76 Q3 88 24 50 Q8 89 -11 76 M2 25 L6 32 L-3 62Z','#fffffba2')
+  c.restore()
+  c.save()
+  c.translate(sx,sy)
+  c.transform(1-.36*k,0,(ex-344-4*kick)/155,1+(ey-576-2*kick)/134,0,0)
+  c.translate(-sx,-sy)
+  c.drawImage(data.coat.silk,230,450)
   c.restore()
   // The original armband hides the shoulder end of this segment.
   c.save()
@@ -810,7 +910,7 @@
     c.save();c.globalAlpha*=1-ease((u-.08)/.17);c.clip(new Path2D(rig.seam));
     c.drawImage(still,146,534);c.restore()
    }
-   geminiElbow(c,data,ex,ey,k);
+   geminiElbow(c,data,ex,ey,k,shy?0:p.clapKick||0);
   }
   c.save();c.translate(ex,ey);c.rotate(dir);
   if(i===0)dragonForearm(c,length);
@@ -840,7 +940,9 @@
     path(c,'M-21 7 Q-6 29 19 14',null,'#fff8e8',1.35)
    }else{
     path(c,'M-19 -27 Q-29 -1 -15 12 Q1 30 23 6 Q14 27 2 29 Q-13 29 -25 15 Q-33 1 -19 -27Z',grad(c,-26,8,17,28,silk),'#816a98',1.11);
-    path(c,'M-21 -17 Q-24 15 -4 17 Q9 22 20 11',null,'#fada97',1.98);
+    path(c,'M-21 -17 Q-24 15 -4 17 Q9 22 20 11',null,'#fada97',1.75);
+    path(c,'M-21 -12 Q-19 -3 -11 -5 Q-7 -2 -1 -1 Q-10 -1 -14 6 Q-16 -3 -21 -12 M-8 16 Q-6 10 4 4 Q-3 12 4 17Z','#8260a35f')
+    path(c,'M-17 -6 Q-13 -2 -9 -3 Q-14 1 -17 -6 M-1 14 L6 6 Q0 14 8 14Z','#fffaf3d6')
    }
    c.restore();
   }

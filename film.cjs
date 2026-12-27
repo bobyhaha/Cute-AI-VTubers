@@ -533,7 +533,7 @@ async function gestureReel(bgs){
    if(paint)set(bgs[cat?0:2],sec,.31,.2*sin(t*.9),!cat)
    for(const [j,doll] of group.entries()){
     const pair=cast.length===2,trio=cast.length===3,offset=trio?j*.16:0
-    const size=pair?901:trio?935:!cat?1760:1640-692*between(t,1.42,2.55)
+    const size=pair?901:trio?935:!cat?1760:1640-692*between(t,3.24,4.46)
     const x=pair?(j?1440:477):trio?[345,978,1545][j]:!cat?896:865
     const y=trio||pair?1008:size+62
     const look=[.11*sin(2*t)+.27*(trio?1-j:0),-.084+.12*cos(2.5*t),.15*sin(t*2+j)]

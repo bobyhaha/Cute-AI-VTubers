@@ -1,0 +1,140 @@
+// Run from the project root with: node qa/adult-wave-regression.cjs
+// --dense measures every frame in every layout instead of 15 key poses.
+// --quick checks the full-body studio only, --cheek requires a cheek-height hold.
+// This exercises the stage's real cue, slot, spring, framing, arm and face code.
+'use strict'
+const {full,opts,fs,createCanvas,save}=require('../bench.cjs')
+const quick=process.argv.includes('--quick'),cheek=process.argv.includes('--cheek')
+const context=(w,h)=>createCanvas(w,h).getContext('2d')
+const dense=process.argv.includes('--dense')
+const frames=[0,4,7,10,13,17,22,28,36,45,49,52,55,58,66]
+const names=['GPT','Claude','Gemini']
+const layouts=[
+ ['solo',1920,1080,false,false],
+ ['duo',1280,720,true,false],
+ ['phone',390,844,false,false],
+ ['phone-duo',390,844,true,false],
+ ['portrait',1280,720,false,true],
+ ['portrait-duo',1280,720,true,true],
+ ['portrait-phone',390,844,false,true],
+ ['portrait-phone-duo',390,844,true,true],
+ ['gallery',660,660,false,false,{y:610,x:0,zoom:1390/1310}]
+]
+const ix=(m,x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]
+const round=n=>Math.round(n*100)/100
+const errors=[],warn=[],rows=[],push=(a,b)=>{if(!a.includes(b))a.push(b)}
+let measure
+// Measure actual rendered paths before the stage clips them at the canvas.
+// The palm path contains 12 finger beziers plus the thumb and the wrist.
+// Fail explicitly if that geometry changes instead of silently skipping it.
+const drawArm=AdultArms.draw,drawFace=DivaFace.draw
+AdultArms.draw=function(c,arms,p){
+ if(!measure||p.i!==measure.slot)return drawArm(c,arms,p)
+ const previous=c.fill,body=c.getTransform()
+ measure.scale=Math.hypot(body.a,body.b)
+ measure.rootX=ix(body,512,600)[0]
+ c.fill=function(path,...other){
+  if(path instanceof Path2D&&(path.toSVGString().match(/C/g)||[]).length>=14){
+   const q=new Path2D(),t=c.getTransform()
+   q.addPath(path,t)
+   const bounds=q.computeTightBounds()
+   if(bounds[2]-bounds[0]>15*measure.scale&&bounds[2]-bounds[0]<150*measure.scale){
+    measure.palms.push(bounds)
+    measure.wrist=ix(t,0,0)
+   }
+  }
+  return previous.call(c,path,...other)
+ }
+ try{return drawArm(c,arms,p)}finally{c.fill=previous}
+}
+DivaFace.draw=function(c,r,p){
+ if(measure&&p.i===measure.slot){
+  const {q}=r,t=c.getTransform()
+  measure.cheekY=ix(t,0,(q.cy+52-q.chin[1])*q.size)[1]
+ }
+ return drawFace(c,r,p)
+}
+function tile(sheet,stage,sx,sy,sw,sh,dx,dy,dw,dh,txt){
+ sheet.save();sheet.fillStyle='#f8eee8';sheet.fillRect(dx,dy,dw-1,dh-1)
+ sheet.beginPath();sheet.rect(dx,dy,dw-1,dh-1);sheet.clip()
+ sheet.drawImage(stage.canvas,sx,sy,sw,sh,dx,dy,dw,dh)
+ sheet.fillStyle='#332346a0';sheet.fillRect(dx,dy,98,17)
+ sheet.fillStyle='#fff';sheet.font='11px sans-serif';sheet.fillText(txt,dx+5,dy+12)
+ sheet.restore()
+}
+;(async()=>{
+ const imgs=await full(),engine=Pocket.create(imgs)
+ const detail=Array.from({length:3},()=>context(1800,6*500))
+ const sheets=[context(5*315,6*376),context(5*315,6*376),context(5*315,6*376)]
+ for(const [layout,w,h,duo,portrait,film] of quick?layouts.slice(0,1):layouts){
+  const stage=context(w,h),tw=w<h?145:300,th=Math.round(tw*h/w)
+  const preview=context(5*tw,6*th)
+  const pad=[],heights=[],sides=[]
+  for(let i=0;i<3;i++)for(let slot=0;slot<2;slot++){
+   const id=21+i,other=21+(i+1)%3,lead=slot?'alpha':'mio'
+   const o=opts(id,{cast:duo?'duo':lead,lead,slots:slot?[other,id]:[id,other],portrait,film})
+   const tag=names[i]+' '+(slot?'R':'L')
+   engine.reset()
+   for(let k=0;k<60;k++)engine.tick(1/120,o)
+   engine.cue('wave')
+   let last=null,peak=0;
+   for(let n=0;n<=frames.at(-1);n++){
+    if(n)engine.tick(1/30,o)
+    const col=frames.indexOf(n)
+    if(!dense&&col<0&&layout!=='solo')continue
+    const p=engine.actors()[slot].p
+    measure={slot,palms:[]}
+    engine.draw(stage,w,h,o)
+    const active=p.wave>.015,hold=n>=15&&n<=44
+    const {scale,rootX,cheekY,palms,wrist}=measure
+    if(n===0&&p.wave>.015||n===66&&p.wave>.015||hold&&p.wave<.96)push(errors,tag+' wave envelope')
+    if(active&&palms.length!==1)push(errors,tag+' missing/extra palm '+n+' ('+palms.length+')')
+    const r={layout,actor:names[i],slot,frame:n,wave:round(p.wave)}
+    if(active&&palms.length===1){
+     const [x1,y1,x2,y2]=palms[0],side=Math.min(x1,w-x2),cx=(x1+x2)/2,cy=(y1+y2)/2
+     Object.assign(r,{bounds:[x1,y1,x2,y2].map(round),wrist:wrist.map(round),cheekDistance:round((cy-cheekY)/scale)})
+     if(!Number.isFinite(cx+cy+rootX+cheekY))push(errors,tag+' non-finite landmark')
+     if((cx-rootX)*(slot?1:-1)<20*scale)push(errors,tag+' wrong arm')
+     sides.push(side)
+     pad.push(Math.min(side,y1,portrait&&!hold?h:h-y2))
+     if(side<1||y1<1||h-y2<1){
+      // Portrait framing deliberately crops the lower body. Record how
+      // much of the gesture can be seen even when the body is cropped.
+      if(portrait&&!hold&&side>=1&&y1>=1)push(warn,layout+' transition enters from outside frame')
+      else push(errors,layout+' '+tag+' clipped '+(side<1?'side':y1<1?'top':'bottom'))
+     }
+     if(last&&last.n===n-1){
+      const step=Math.hypot(last.x-wrist[0],last.y-wrist[1])/scale
+      r.travel=round(step)
+      peak=Math.max(peak,step)
+      if(step>(hold?40:149))push(errors,layout+' '+tag+' wrist jump '+round(step)+' px')
+     }
+     last={n,x:wrist[0],y:wrist[1]}
+     if(hold){
+      heights.push(r.cheekDistance)
+      if(cheek&&Math.abs(r.cheekDistance)>95)push(errors,tag+' hold outside cheek band')
+     }
+    }
+    rows.push(r)
+    if(col>=0&&layout==='solo'){
+     const sx=slot?rootX-80*scale:rootX-665*scale
+     tile(sheets[i],stage,sx,cheekY-179*scale,745*scale,890*scale,315*(col%5),376*(Math.floor(col/5)+3*slot),315,376,tag+' '+(n/30).toFixed(2)+' s')
+    }
+    const dc=[4,6,8,10,13,17,22,28,48,51,54,57].indexOf(n)
+    if(layout==='solo'&&dc>=0){
+     const sx=slot?rootX-5*scale:rootX-500*scale,sy=cheekY-110*scale+(1-p.wave)*280*scale
+     tile(detail[i],stage,sx,sy,505*scale,561*scale,450*(dc%4),500*(Math.floor(dc/4)+3*slot),450,500,tag+' '+(n/30).toFixed(2)+' s')
+    }
+    const index=[7,13,22,49,55].indexOf(n)
+    if(index>=0)tile(preview,stage,0,0,w,h,index*tw,(2*i+slot)*th,tw,th,tag+' '+(n/30).toFixed(2)+' s')
+   }
+  }
+  save('wave-check-'+layout,preview)
+  if(layout==='solo')sheets.forEach((s,i)=>save('wave-check-'+names[i],s))
+  if(layout==='solo')detail.forEach((s,i)=>save('wave-joins-'+names[i],s))
+  console.log(layout,'min side',round(Math.min(...sides)),'minimum margin',round(Math.min(...pad)),'px, hold vs cheek',Math.min(...heights),Math.max(...heights))
+ }
+ fs.writeFileSync('qa/wave-check.json',JSON.stringify({errors,warn,rows},null,2))
+ console.log({samples:rows.length,errors:errors.slice(0,10),warnings:warn})
+ if(errors.length)process.exitCode=1
+})().catch(e=>{console.error(e);process.exitCode=1})

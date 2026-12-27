@@ -1,0 +1,21 @@
+{
+  "name": "cute-ai-vtubers",
+  "version": "1.6.2",
+  "private": true,
+  "description": "Pocket Stage avatar studio, Mac desktop pet, Rice Rush and Afterglow",
+  "engines": {
+    "node": ">=22.2.0"
+  },
+  "scripts": {
+    "build": "node build.cjs && node rice-build.cjs && node novel/build.cjs",
+    "start": "npm run build && node serve.cjs",
+    "test": "npm run build && node qa/all-faces.cjs && node qa/adult-pair-regression.cjs && node qa/adult-wave-regression.cjs --dense --cheek && node qa/occlusion.cjs && node qa/stream.cjs && node qa/rice.cjs && node novel/test.cjs && node qa/serve.cjs",
+    "poster": "node build.cjs && node poster.cjs && node stickers.cjs && node qa/gesture.cjs",
+    "films": "node build.cjs && node film.cjs --close && node film.cjs",
+    "expressions": "node novel/build.cjs && node novel/test.cjs qa/scenes.jpg && node novel/contact.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "jszip": "3.10.1"
+  }
+}

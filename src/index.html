@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1629">
+<link rel="icon" href="data:,">
+<title>Pocket Stage · Character Studio</title>
+<style>
+@font-face{font-family:Inter;src:url("inter.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+:root{--ink:#202a50;--muted:#687294;--line:#e2e4f3;--violet:#6354c6;--soft:#eeebff;--lilac:#9e8ae7;--white:#fff;--good:#15836c;--s:clamp(12px,1.2vw,22px);--r:24px;--p:clamp(16px,1.5vw,26px)}
+*{box-sizing:border-box}
+body{font:500 14px/1.45 Inter,system-ui,sans-serif;letter-spacing:-.016em;color:var(--ink);margin:0}
+body:not(.clean){background:radial-gradient(ellipse 52% 77% at 94% 8%,#ece9ff,transparent),radial-gradient(ellipse 78% 60% at 5% 100%,#e6f4ff,transparent),#f7f7fe;min-height:100vh;background-attachment:fixed}
+[hidden]{display:none!important}
+button,input,select{font:inherit;letter-spacing:inherit;color:inherit;accent-color:var(--violet)}
+button{border:0;padding:0 12px;display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:37px;border-radius:12px;cursor:pointer;font-weight:680;background:transparent;white-space:nowrap;transition:background .13s,color .13s,box-shadow .13s,transform .13s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:hover:not(:disabled){background:#f1effd;color:#5448ac}
+button:active:not(:disabled){transform:translateY(1px)}
+:is(button,input,select,canvas):focus-visible{outline:3px solid #8977e4;outline-offset:3px}
+button:disabled{opacity:.46;cursor:default}
+svg{flex-shrink:0;width:19px;height:19px;display:inline-block;vertical-align:middle}
+h1,h2,h3,p{margin:0}
+p{color:var(--muted);line-height:1.55;font-size:13px}
+h1{font-weight:850;font-size:clamp(21px,1.8vw,28px);letter-spacing:-.055em}
+h2{font-weight:800;font-size:21px;letter-spacing:-.04em}
+h3{font-size:14px;font-weight:750}
+button.chip,.outline{background:white;border:1px solid var(--line);box-shadow:0 2px 3px #303b7505}
+button.square{padding:0;width:39px;height:39px}
+button.major{color:#fff;background:linear-gradient(130deg,#7866da,#6050bf);border:1px solid #6050bf;box-shadow:0 3px 7px #50409c1f,inset 0 1px 1px #fff4;min-height:44px}
+button.major:hover:not(:disabled){background:#5946bd;color:#fff}
+button.emphasis{background:var(--soft);color:#5a48bb}
+button[aria-pressed=true]:not(.major,.swatch){color:#5745bb;background:#edeaff}
+button[aria-pressed=true].chip{background:#f6f5ff;border-color:#cfcaef}
+button[aria-pressed=true].sensor{background:#e0f9f0;border-color:#c0e7de;color:#177366}
+button[aria-pressed=true].major{background:#453c93;color:white}
+button.flag{background:#f14e72;color:white;min-height:46px}
+button.flag:hover:not(:disabled){background:#d63861;color:white}
+kbd{font:700 11px/1 Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;background:#f5f5fd;color:#6c7398;border:1px solid #dfe1f4;min-height:20px;min-width:20px;border-radius:6px;padding:2px 4px;box-shadow:0 1px 0 #e2e4f3}
+.flex,.group,header,.bar,.bottom,.between,.row,.brand,.mode,.padopts,.check,.tabs{display:flex;align-items:center;gap:8px}
+header,.bar,.bottom,.between{justify-content:space-between}
+.flex>*{flex:1;min-width:0}
+header{height:clamp(68px,8.8vh,87px);width:100%;padding:0 3px}
+.brand{gap:11px}
+.brand>svg{width:45px;height:45px}
+.brand span{color:var(--violet)}
+#app{margin:0 auto;max-width:1880px;padding:0 clamp(15px,2.3vw,46px) clamp(14px,2vh,27px)}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(356px,30vw,434px);gap:var(--s);height:calc(100vh - clamp(68px,8.8vh,87px) - clamp(14px,2vh,27px));height:calc(100dvh - clamp(68px,8.8vh,87px) - clamp(14px,2vh,27px));min-height:607px}
+.deck,aside{background:#fffffff2;border:1px solid #e2e2f2;border-radius:var(--r);box-shadow:0 10px 38px #33316e09,0 3px 6px #21125e05;min-width:0}
+.deck{display:flex;flex-direction:column;padding:0 12px;position:relative;overflow:hidden}
+.bar,.bottom{gap:5px;padding:0 8px;min-height:65px}
+.bar .row,.bottom .row{gap:3px}
+.group{border-radius:14px;padding:4px;background:#f3f4fc;gap:1px}
+.group>button{min-height:33px;font-size:13px;color:var(--muted);border-radius:10px}
+.group>button[aria-pressed=true],.tabs>button[aria-pressed=true]{color:#503eb4!important;background:white!important;box-shadow:0 1px 5px #33315a1a,0 4px 9px #26245505}
+.group>button svg{width:17px;height:17px}
+.mode{font-size:12px;font-weight:700;color:var(--muted);gap:6px}
+.mode .led{width:7px;height:7px;display:block;border-radius:50%;background:#34b095}
+#demo[aria-pressed=true]{color:#6450bd;background:#f0eefd}
+#demo[aria-pressed=true] .led{background:#8c71f0}
+#viewport{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:17px;background:#f8f8fc;isolation:isolate}
+#stage{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;outline-offset:-3px}
+#viewport.alpha{background-color:#f1f0f7;background-image:repeating-conic-gradient(#e4e3ee 0 25%,transparent 0 50%);background-size:28px 28px}
+#loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);background:#f3f4fc}
+#toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);max-width:93%;border-radius:13px;background:#202645e8;color:white;line-height:1.5;font-size:13px;font-weight:630;text-align:center;padding:10px 17px;pointer-events:none}
+#recStatus{position:absolute;top:14px;left:14px;border:1px solid #ffffff50;background:#162040e5;color:white;padding:6px 11px;border-radius:11px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:680;font-variant-numeric:tabular-nums}
+#recStatus:before{content:"";width:8px;height:8px;border-radius:50%;background:#ff5472}
+#replayLabel{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#1c2346e8;color:#fff;font-size:13px}
+#sceneSet{display:flex;align-items:center;gap:9px}
+#sceneSet .swatch{padding:0;width:29px;height:29px;min-height:0;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #d6daed;transition:box-shadow .14s}
+#sceneSet .swatch[aria-pressed=true]{box-shadow:0 0 0 2px #7961d8}
+#sceneSet .swatch:hover{box-shadow:0 0 0 2px #a698dd}
+.bay{background:radial-gradient(circle at 35% 27%,#fff6a8 6%,#ff916b 22%,#ad637a 38%,#4d5090 58%,#303359)!important}
+.sky{background:linear-gradient(145deg,#c6eaff,#efdcff 55%,#fff8fd)!important}
+.night{background:linear-gradient(140deg,#413b9e,#191d55 53%,#f487bb 54%,#675bc4)!important}
+.green{background:#0eef71!important}
+.checker{background:repeating-conic-gradient(#b4bfd3 0 25%,#fff 0 50%) 50% / 12px 12px!important}
+#sceneLabel{color:var(--muted);font-weight:620;font-size:12px}
+#clean{color:#474f77;font-size:13px}
+aside{display:flex;flex-direction:column;padding:16px var(--p);gap:14px}
+.tabs{display:flex;gap:3px;background:#f1f2fc;border-radius:14px;padding:4px;flex:none}
+.tabs button{flex:1;padding:0 4px;min-height:38px;font-size:13px;gap:6px;color:#667194;border-radius:11px}
+.tabs svg{width:16px;height:16px}
+.tabbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}
+#perform{justify-content:space-between}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.073em;font-weight:750;color:#7781a2}
+.hint{font-size:12px;color:var(--muted)}
+ #riceCue{margin:-3px 0;min-height:25px;line-height:1;padding:4px 10px;font-size:12px;font-weight:620;border-radius:10px;color:#734017;background:#ffedc7}
+ #riceCue:is(.flash,:hover){background:#8d4d1a;color:white}
+.cast-heading h3,.cast-heading .hint{display:block;line-height:1.18}
+.cast-heading .hint{margin-top:2px;font-size:11px}
+#riceLaunch,#ricePause{font-size:13px;padding-inline:9px;min-height:35px;gap:6px;border-radius:11px;color:#443a96;background:#eeebff;border:1px solid #cec7f8}
+#riceLaunch:hover,#riceLaunch[aria-pressed=true],#ricePause:hover{color:white;background:#5848ad;border-color:#5848ad}
+#riceLaunch kbd,#ricePause kbd{box-shadow:none}
+.rice-playing #viewport{cursor:pointer}
+.rice-buttons{display:flex;gap:6px}
+.rice-buttons button{flex:1}
+.cast-heading>div{display:flex;align-items:baseline;gap:8px}
+@media(max-width:405px),(max-width:900px) and (orientation:landscape){#riceLaunch kbd,#ricePause kbd{display:none}}
+#together{gap:6px;padding:3px 9px;min-height:35px;border-radius:11px;border:1px solid #f1caad;color:#803c23;background:#fff1dd;font-size:13px}
+#together kbd{background:#fffaf3;color:#8a5230;border-color:#f8dabc;box-shadow:none}
+#together:hover,#together[aria-pressed=true]{color:#fff;background:#7c4464;border-color:#743951}
+#together[aria-pressed=true] .play-mark,#together[aria-pressed=false] .stop-mark{display:none}
+@media(max-width:405px),(max-width:900px) and (orientation:landscape){#together kbd{display:none}#together{font-size:12px;min-height:38px;padding:3px 7px}.cast-heading #castCount{font-size:10px}}
+.cast-tools{display:grid;gap:7px;flex:none}
+.cast-tools .hint{font-size:12px;color:var(--muted);font-weight:580}
+.who{display:grid;grid-template-columns:minmax(0,1fr) 93px;gap:7px;align-items:stretch;--role:#6049bf;--tint:#f0edff;--edge:#cdc5f6}
+.who.partner{--role:#1c7763;--tint:#e1f8f1;--edge:#a7e5d4}
+.who label{display:flex;position:relative;align-items:center;min-width:0}
+.who label>svg{width:18px;height:18px;position:absolute;color:var(--role);left:11px;pointer-events:none}
+.who label:after{position:absolute;right:15px;bottom:calc(50% - 2px);content:"";width:6px;height:6px;transform:rotate(45deg);border:solid #747fa0;border-width:0 1.7px 1.7px 0;pointer-events:none}
+.who select{appearance:none;-webkit-appearance:none;min-width:0;width:100%;font-size:14px;font-weight:680;background:white;border:1px solid #dbdeee;border-radius:11px;height:38px;padding:0 27px 0 37px;cursor:pointer}
+.who select:hover{border-color:var(--edge);background:#fcfbff}
+.who button{min-height:34px;gap:5px;padding:0 7px;font-size:13px;border-radius:11px;border:1px solid var(--line);color:var(--muted)}
+.who button[aria-pressed=true]{background:var(--tint);color:var(--role);border-color:var(--edge)}
+.who button svg{width:16px;height:16px}
+.who button:not([aria-pressed=true]) svg{display:none}
+.cast-choice{position:relative;min-width:0;display:grid}
+.who .portrait-thumb{position:absolute;left:5px;top:50%;transform:translateY(-50%);isolation:isolate;width:30px;height:30px;min-height:0;overflow:hidden;padding:0;border-radius:50%;cursor:zoom-in;background:#eeedfc;border:1px solid #e4def8;box-shadow:0 0 0 1px white}
+.who .portrait-thumb:hover,.who .portrait-thumb:active:not(:disabled){transform:translateY(-50%) scale(1.1);box-shadow:0 0 0 2px var(--role)}
+.portrait-thumb img{position:absolute;top:50%;left:50%;width:537%;height:auto;transform:translate(-49.5%,-29.5%);pointer-events:none}
+.portrait-thumb[data-art="15"] img{transform:translate(-17.5%,-31.3%)}
+.portrait-thumb[data-art="16"] img{transform:translate(-83%,-29.9%)}
+.portrait-thumb:not([hidden])+label>svg{display:none}
+.portrait-thumb:not([hidden])+label select{padding-left:41px}
+.cast-choice .portrait-thumb{z-index:1}
+#illustration{position:fixed;z-index:8;inset:0;display:grid;place-items:center;background:#171e42ac;backdrop-filter:blur(9px);padding:12px;cursor:zoom-out;overscroll-behavior:contain}
+#illustration article{border-radius:21px;background:#fff;box-shadow:0 16px 60px #10183d55;padding:0 10px 10px;cursor:default}
+#illustration .between{padding:4px 0 4px 8px;gap:12px}
+#illustration .art-frame{border-radius:14px;overflow:hidden;width:min(41vh,85vw);aspect-ratio:1/2;position:relative}
+#originalArt{height:100%;width:300%;max-width:none;display:block;position:absolute;left:0;top:0}
+#originalArt[data-art="14"]{left:-100%}#originalArt[data-art="16"]{left:-200%}
+#openSource{display:block;text-align:center;font-size:13px;margin:9px auto 1px;color:#5b53b1}
+#quickPairs b{font-size:13px;color:#ac6dbe}
+body.showing-illustration{overflow:hidden}
+#quickPairs{display:grid;grid-template-columns:.96fr 1.04fr;gap:7px}
+#quickPairs button{background:#f5f6fd;border-radius:10px;color:#536086;min-height:32px;padding:0 4px;font-size:12px;font-weight:665;border:1px solid #e9ebf6}
+#quickPairs button:hover,#quickPairs button[aria-pressed=true]{background:#f0edff;border-color:#d8d2fb;color:#5844b3}
+body:not(.clean) .deck{container-type:inline-size}
+.bar .group{min-width:0}
+.bar .group button{min-width:0}
+.bar .group button:first-child,.bar>.row{flex:none}
+.bar .group span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar [data-a="cast:mio"] svg{color:#6955bf}
+.bar [data-a="cast:alpha"] svg{color:#208975}
+.drive{gap:3px}
+.drive button{padding:0 9px;min-height:36px;touch-action:none;-webkit-touch-callout:none;gap:5px;min-width:37px}
+.drive button svg{width:18px;height:18px}
+.drive button[aria-pressed=true]:is([data-a^="drive:"],[data-a="run"]){background:var(--violet)!important;color:#fff!important}
+.drive [aria-pressed=true] kbd{background:#ffffff17;color:#fff;border-color:#ffffff52;box-shadow:none}
+.drive [data-a="center"]{padding:0}
+@container (max-width:760px){.drive kbd{display:none}.drive button{padding-inline:7px}#sceneLabel,#clean kbd{display:none}}
+@container (min-width:431px) and (max-width:548px){.drive span{display:none}.drive button{padding:0 5px;min-width:32px}#clean{padding:0 4px}#sceneSet{gap:6px}#sceneSet .swatch{width:25px;height:25px}}
+@container (max-width:430px){
+ .bottom{flex-wrap:wrap;padding-block:6px;min-height:98px;row-gap:4px}
+ .drive{order:-1;width:100%;justify-content:space-between}
+ .drive button{flex:1;min-height:40px}
+ .drive [data-a="center"]{flex:0 0 38px}
+ #sceneLabel,#clean kbd{display:none}
+ .bar .group svg{display:none}.bar .group button{padding-inline:7px}
+}
+.padgroup{display:flex;flex-direction:column;gap:8px;flex:1;max-height:228px;min-height:0}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:7px;flex:1;min-height:0}
+.pad{min-height:0;min-width:0;position:relative;flex-direction:column;gap:4px;padding:5px 0;background:#fff;border:1px solid var(--line);font-size:12px;box-shadow:0 2px 2px #43428105;line-height:1.15}
+.pad>svg{width:clamp(22px,3.5vh,30px);height:clamp(22px,3.5vh,30px)}
+.pad[data-hot]:after{content:attr(data-hot);position:absolute;right:6px;top:5px;font-size:10px;color:#959bb8;font-weight:600}
+.pad[aria-pressed=true],.pad.flash{border-color:#a196ef!important;background:#f0edff!important;color:#5a45b9;box-shadow:inset 0 0 0 1px #ada0ee}
+.action>svg{color:#625aa4;width:clamp(19px,2.9vh,25px);height:clamp(19px,2.9vh,25px)}
+.action{background:#f8f9ff;border-color:#e9ebf6}
+.talk{flex:none;position:relative;gap:12px;min-height:45px;touch-action:none;-webkit-touch-callout:none}
+.talk kbd{background:#ffffff21;color:#fff;border-color:#ffffff33;box-shadow:none;padding:3px 6px}
+.divider{border:0;height:1px;background:var(--line);width:100%;margin:0;flex:none}
+.block{display:grid;gap:12px}
+.block h3{font-size:16px}
+.meter{height:9px;border-radius:9px;background:#eaeaf6;overflow:hidden}
+#level{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#50c6bc,#9989f7);border-radius:9px}
+input[type=range]{width:55%;height:20px;cursor:pointer;margin:0}
+input[type=checkbox]{margin:0;width:18px;height:18px}
+.small{font-size:13px;font-weight:620}
+#track,#record{overflow:auto;scrollbar-width:thin;padding:2px 3px 4px;gap:20px}
+#preview{border-radius:13px;display:flex;justify-content:center;overflow:hidden;background:#151e38}
+#guide{display:block;width:min(100%,232px);height:auto;max-height:177px;object-fit:contain}
+.notice{border-radius:15px;background:#f4f5fd;padding:14px 16px;margin-top:auto;color:#5d6589;font-size:12px;font-weight:520}
+#counter{font-size:clamp(33px,3vw,45px);font-weight:770;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#record .group button{flex:1}
+#record button[aria-pressed=true].emphasis{color:var(--violet)}
+#record .check{font-size:14px;font-weight:660}
+#statusTake{color:var(--muted);font-size:13px}
+#record .warning{color:#b22f57}
+#shortcuts{position:fixed;z-index:6;inset:0;display:grid;place-items:center;padding:14px;background:#1820425c;backdrop-filter:blur(6px)}
+#shortcuts article{background:#fff;border-radius:25px;padding:23px;width:min(430px,100%);max-height:95vh;overflow:auto;box-shadow:0 15px 44px #15194122}
+.keys{margin:17px 0;background:#f8f8fd;border-radius:15px;padding:6px 15px}
+.keys .between{font-size:13px;min-height:39px}
+.keys .between+.between{border-top:1px solid #e8e9f5}
+.clean,.clean #app,.clean main,.clean .deck,.clean #viewport{background:transparent!important;border:none!important;box-shadow:none!important;padding:0;margin:0;display:block;width:100%;height:100%;border-radius:0;max-width:none;min-height:0;overflow:hidden}
+.clean #viewport{position:fixed;inset:0;cursor:none}
+.clean :is(header,aside,.bar,.bottom,#toast,#recStatus,#replayLabel){display:none!important}
+/* Let the controls scroll before the second row of gesture buttons collapses. */
+@media(min-width:901px){
+ #perform{overflow-y:auto;scrollbar-width:thin}
+ .padgroup{min-height:147px}
+}
+@media(min-width:901px) and (max-height:790px){
+ header{height:60px}
+ main{height:calc(100dvh - 72px);min-height:548px}
+ aside{padding:12px 16px;gap:10px}
+ .tabbody{gap:10px}
+ .bar,.bottom{min-height:56px}
+ .pads{gap:6px}.padgroup{gap:6px;min-height:132px}
+ .pad{gap:3px}
+ .pad>svg{width:22px;height:22px}.action>svg{width:19px;height:19px}
+ .tabs button{min-height:33px}
+ .cast-tools{gap:5px}
+ .who button,.who select{min-height:32px;height:32px}
+ .who .portrait-thumb{width:26px;height:26px}
+ #quickPairs button{min-height:28px}
+ .talk{min-height:40px!important}
+}
+@media(max-width:1050px){
+ .bottom .hint,.bar .details,#sceneLabel{display:none}
+ .bar,.bottom{padding-inline:1px}
+ :root{--p:16px}
+}
+@media(max-width:900px){
+ :root{--r:20px;--p:14px}
+ header{height:61px}
+ main{display:flex;flex-direction:column;height:auto;min-height:0}
+ #app{max-width:790px;padding:0 12px 18px}
+ .deck{min-height:365px;height:clamp(370px,56vh,720px);height:clamp(370px,56dvh,720px);padding-inline:8px}
+ .bar,.bottom{min-height:52px}
+ .bar>button,.bar .row>button,#clean{min-width:32px;padding-inline:5px}
+ .group>button{padding-inline:10px;gap:5px}
+ .chip{padding-inline:9px}
+ aside{padding:12px var(--p) 15px}
+ .padgroup{flex:none;max-height:none}
+ .pad{min-height:62px}
+ .pads{gap:6px}
+ .pad>svg{width:24px;height:24px}
+ .action>svg{width:21px;height:21px}
+ .brand{gap:6px}
+ .brand>svg{width:37px;height:37px}
+ #reset,#clean kbd,.chip span{display:none}
+ .tabbody{gap:14px}
+ .chip.square,.chip{min-height:34px;width:35px;height:34px;padding-inline:4px}
+ #demo{width:auto;padding-inline:10px}
+ #demo span{display:inline}
+ #shortcuts .square:not(#close){display:inline-flex}
+}
+@media(max-width:520px){
+ .group>button{padding-inline:9px}
+ #demo .led,.bar .group svg,#sceneLabel{display:none}
+ .brand>svg{width:33px;height:33px}
+ h1{font-size:19px}
+ header .row{gap:5px}
+ #app{padding-inline:8px}
+ .bar .row{gap:0}
+ .chip.square,.chip{min-height:32px;width:32px;height:32px}
+ #demo{padding-inline:8px}
+ #sceneSet{gap:6px}
+ #sceneSet .swatch{width:24px;height:24px}
+ .mode{font-size:11px}
+}
+@media(max-width:474px){.deck{height:clamp(405px,60dvh,730px)}.who select{font-size:16px;height:43px}#quickPairs button{min-height:36px}}
+@media(max-width:365px){.group>button{font-size:12px;padding-inline:7px}.brand>svg{display:none}.tabs button{gap:4px}.cast-tools{gap:6px}.who{grid-template-columns:minmax(0,1fr) 85px}.drive button{padding-inline:3px}.drive button svg{width:16px}#quickPairs button{font-size:11.5px}}
+@media(max-width:900px) and (orientation:landscape) and (min-width:665px){
+ #app{max-width:none}
+ main{display:grid;grid-template-columns:1fr 320px;align-items:start}
+ .deck{height:max(375px,calc(100dvh - 76px));position:sticky;top:6px}
+ .bar .group svg,#sceneLabel,.bar .details,#clean kbd{display:none}
+ .bar .group>button{padding:0 7px}
+ .pad{min-height:52px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#track{overflow-y:auto;scrollbar-width:thin;padding:1px 4px 12px 1px}
+#track>.block{flex:none}
+.feed{padding:14px;background:linear-gradient(135deg,#f1efff,#f6f8ff);border:1px solid #e2def8;border-radius:16px}
+.feed p{font-size:12px;color:#555b7a}
+.feed summary{cursor:pointer;color:#554396;font-weight:700;font-size:13px}
+.feed details[open] summary{margin-bottom:7px}
+.feed .outputSpec{font-size:11px;text-align:center}
+.feedLink{display:flex;align-items:stretch;gap:5px;margin:9px 0}
+.feedLink input{width:0;flex:1;min-width:0;border:1px solid #dddaf5;background:white;border-radius:9px;font:12px monospace;padding:0 8px}
+.feedLink button{padding:0 9px;font-size:12px}
+#onAir{font-size:11px;font-weight:700;color:#646783;display:flex;gap:5px;align-items:center}
+#onAir:before{content:"";background:currentColor;border-radius:50%;width:6px;height:6px}
+#onAir.open{color:#16725e}
+#openFeed[aria-pressed=true]{background:#322d58;border-color:#322d58}
+.clean #viewport,.clean #stage{border-radius:0}
+.clean #stage{outline:none}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand"><svg viewBox="0 0 52 52" fill="none" aria-hidden="true"><path d="M17 6c5-7 11-5 14 1l2 6 7-2q11-2 7 8l-4 7 5 5q6 8-5 10l-8 1-4 6q-6 7-11-3l-2-6-8 1q-11 0-6-9l5-7-5-7q-4-7 6-8l5 1Z" fill="#7d6ae1"/><path d="m8 23 6-4 8 2 12-1 6 5-4 10-10 3-10-3z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M16 24v3m12-3v3m-9 3q3 4 6 0" stroke="#303973" stroke-width="2.6" stroke-linecap="round"/><path d="M41 0q2 8 10 9-8 2-10 9-1-7-10-9 9-1 10-9Z" fill="#ffc86a" stroke="#fff" stroke-width="1.4"/></svg><h1>Pocket <span>Stage</span></h1></div>
+  <div class="row">
+    <button class="chip mode" id="demo" data-a="demo" aria-label="Toggle automated performance" aria-pressed="true" title="Toggle auto performance (P)"><i class="led"></i><span id="demoText">Demo on</span></button>
+    <button class="chip sensor" id="mic" data-a="mic" aria-label="Toggle microphone" title="Microphone" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg><span id="micText">Mic off</span></button>
+    <button class="chip sensor" id="cam" data-a="head" aria-label="Toggle head tracking" title="Camera for head tracking" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/></svg><span id="camText">Camera off</span></button>
+    <button class="chip square" id="help" data-a="help" aria-label="Keyboard shortcuts" title="Shortcuts and help"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.85q-1 .4-1 2m0 3v.3"/></svg></button>
+  </div>
+</header>
+<main>
+<section class="deck" aria-label="Avatar stage">
+ <div class="bar">
+  <div class="group" aria-label="Cast">
+   <button data-a="cast:duo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="4"/><path d="M2 20v-2q.4-4 6.5-4t6.5 4v2M15 5a3.7 3.7 0 0 1 0 7m3 2q4 1 4 5"/></svg>Duo</button>
+   <button data-a="cast:mio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20v-1a7 5 0 0 1 7-5h2a7 5 0 0 1 7 5v1Z"/></svg><span id="solo0">DeepSeek</span></button>
+   <button data-a="cast:alpha"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20v-1a7 5 0 0 1 7-5h2a7 5 0 0 1 7 5v1Z"/></svg><span id="solo1">Alpha</span></button>
+  </div>
+  <div class="row">
+   <button data-a="frame" aria-label="Toggle close-up" title="Switch framing (V)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5M7 10h6m-3-3v6"/></svg><span id="frameName" class="details">Close-up</span></button>
+   <button data-a="restart" class="square" id="reset" title="Restart animation" aria-label="Restart animation"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-1 6M20 5v6h-6"/></svg></button>
+   <button data-a="snap" class="square" title="Save a PNG of the stage" aria-label="Save a PNG of the stage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  </div>
+ </div>
+ <div id="viewport">
+  <canvas id="stage" tabindex="0" role="application" aria-label="Pocket Stage. Move your pointer to guide the lead. Walk with A or D, hold Shift to run and Space to speak."></canvas>
+  <div id="loading">Setting the stage…</div>
+  <div id="toast" hidden role="status"></div>
+  <div id="recStatus" hidden></div>
+  <button id="replayLabel" hidden data-a="replay"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>End replay</button>
+ </div>
+ <div class="bottom">
+  <div id="sceneSet" aria-label="Stage background">
+   <button class="swatch bay" data-a="bg:port" aria-label="Lantern bay backdrop" title="Lantern bay"></button>
+   <button class="swatch sky" data-a="bg:paper" aria-label="Paper backdrop" title="Paper"></button>
+   <button class="swatch night" data-a="bg:city" aria-label="Neon city backdrop" title="Neon city"></button>
+   <button class="swatch green" data-a="bg:green" aria-label="Green screen" title="Green screen"></button>
+   <button class="swatch checker" data-a="bg:clear" aria-label="Transparent backdrop" title="Transparent"></button>
+   <span id="sceneLabel">Lantern bay</span>
+  </div>
+  <div class="drive group" role="group" aria-label="Move the lead character">
+   <button data-a="drive:left" title="Hold to walk left (A or left arrow)" aria-label="Move left" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span>Left</span><kbd>A</kbd></button>
+   <button data-a="drive:right" title="Hold to walk right (D or right arrow)" aria-label="Move right" aria-pressed="false"><kbd>D</kbd><span>Right</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+   <button data-a="run" title="Toggle running or hold Shift while moving" aria-label="Run while moving" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="4.6" r="2.2"/><path d="m5 10 3-3 5 1 4 4 4-1M13 8l-3 6 5 2 2 5M10 14l-3 5H3"/></svg>Run <kbd>Shift</kbd></button>
+   <button data-a="center" title="Return to starting positions (Home)" aria-label="Recenter characters"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+  </div>
+  <button id="clean" data-a="clean" title="Hide controls. Double-tap or H to restore."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>Clean view <kbd>H</kbd></button>
+ </div>
+</section>
+<aside>
+ <div class="tabs" aria-label="Studio controls">
+  <button data-a="tab:perform"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3Q12 11 19 12.5 12 14 10.5 22 9 14 2 12.5 9 11 10.5 3ZM19 2v6m-3-3h6"/></svg>Perform</button>
+  <button data-a="tab:track"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V5q0-3 3-3h3m8 0h3q3 0 3 3v3m0 8v3q0 3-3 3h-3M8 22H5q-3 0-3-3v-3M8 9v2m8-2v2m-7 4q3 4 6 0"/></svg>Track</button>
+  <button data-a="tab:record"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>Record</button>
+ </div>
+ <section id="perform" class="tabbody">
+  <div class="cast-tools" role="group" aria-label="Choose characters">
+   <div class="between cast-heading">
+    <div><h3>Cast</h3><span class="hint" id="castCount"></span></div>
+   </div>
+   <div class="rice-buttons">
+    <button id="riceLaunch" type="button" aria-keyshortcuts="I" aria-pressed="false" title="Start or stop Rice Rush (I)" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 11h20c-1 6-5 8-10 8S3 17 2 11Zm2 0c0-2 1-4 4-4 2-4 7-4 9 0 2 0 3 1 3 4M8 21h8m-1-16 6-4m-2 7 4-2"/></svg><span id="riceLabel">Rice Rush</span><kbd aria-hidden="true">I</kbd></button>
+    <button id="ricePause" type="button" aria-keyshortcuts="P" hidden>Pause / resume <kbd aria-hidden="true">P</kbd></button>
+    <button id="together" data-a="together" aria-keyshortcuts="J" aria-pressed="false" title="Play beach ball and tag with both characters (J)">
+     <svg class="play-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fffdf4"/><path d="M8 7Q12 3 17 3A10.5 10.5 0 0 1 22 12Q16 6 8 7Z" fill="#fa6570"/><path d="M8 7Q17 8 18 21Q12 24 7 21Q13 16 8 7Z" fill="#68aceb"/><path d="M8 7Q6 16 2 16A10 10 0 0 1 3 6Z" fill="#ffa649"/><circle cx="8" cy="7" r="2.8" fill="#fff6e0" stroke="#d78651"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="#663350" stroke-width="1.5"/></svg>
+     <svg class="stop-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>
+     <span id="togetherText">Play together</span><kbd aria-hidden="true">J</kbd>
+    </button>
+   </div>
+   <div class="who">
+    <div class="cast-choice">
+    <button class="portrait-thumb" id="portrait0" aria-haspopup="dialog" hidden><img id="thumb0" alt=""></button>
+    <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20v-1a7 5 0 0 1 7-5h2a7 5 0 0 1 7 5v1Z"/></svg><select id="slot0" aria-label="Left character"></select></label>
+    </div>
+    <button data-a="lead:mio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><span id="lead0">Set lead</span></button>
+   </div>
+   <div class="who partner">
+    <div class="cast-choice">
+    <button class="portrait-thumb" id="portrait1" aria-haspopup="dialog" hidden><img id="thumb1" alt=""></button>
+    <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20v-1a7 5 0 0 1 7-5h2a7 5 0 0 1 7 5v1Z"/></svg><select id="slot1" aria-label="Right character"></select></label>
+    </div>
+    <button data-a="lead:alpha"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><span id="lead1">Set lead</span></button>
+   </div>
+   <div id="quickPairs" role="group" aria-label="Quick duets" hidden>
+    <button data-a="pair:divas">GPT × Claude <b>✦</b></button>
+    <button data-a="pair:stars">Gemini × GPT <b>✦</b></button>
+    <button data-a="pair:classic">DeepSeek × Alpha</button>
+    <button data-a="pair:rose">Claude × Gemini <b>✦</b></button>
+    <button data-a="pair:gpt" title="Cast GPT and Claude as a duo">GPT × Claude</button>
+    <button data-a="pair:gemini" title="Cast Gemini and DeepSeek as a duo">Gemini × DeepSeek</button>
+    <button data-a="pair:qwen" title="Cast Qwen and Kimi as a duo">Qwen × Kimi</button>
+    <button data-a="pair:glm" title="Cast GLM and DeepSeek as a duo">GLM × DeepSeek</button>
+   </div>
+  </div>
+  <div class="padgroup"><div class="between"><h3>Expression</h3><span class="hint">1 – 7</span></div><div class="pads" id="moods" aria-label="Expressions"><button class="pad emotion" data-a="mood:smile" data-hot="1" title="Smile (1)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><path d="M8 10v1m8-1v1m-7 3q3 4 6 0"/></svg><span>Smile</span></button>
+<button class="pad emotion" data-a="mood:joy" data-hot="2" title="Joy (2)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><path d="M6 11q2-4 4 0m4 0q2-4 4 0m-10 3h8q-4 7-8 0Z"/></svg><span>Joy</span></button>
+<button class="pad emotion" data-a="mood:pout" data-hot="3" title="Pout (3)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><path d="m6 9 3 1m6 0 3-1M8 11v1m8-1v1m-6 4q2-2 4 0"/></svg><span>Pout</span></button>
+<button class="pad emotion" data-a="mood:love" data-hot="4" title="Love (4)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><path d="M8 12Q3 7 8 8.5 13 7 8 12ZM16 12Q11 7 16 8.5 21 7 16 12Z" fill="#fb6788" stroke="#f55b7d"/><path d="M10 15q2 2 4 0"/></svg><span>Love</span></button>
+<button class="pad emotion" data-a="mood:tears" data-hot="5" title="Tears (5)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><path d="m6 11 3-2m6 0 3 2m-8 5q2-2 4 0"/><path d="m7 13-1 3m11-3 1 3" stroke="#3e98d4"/></svg><span>Tears</span></button>
+<button class="pad emotion" data-a="mood:sleepy" data-hot="6" title="Sleepy (6)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><path d="M6 11q2 2 4 0m4 0q2 2 4 0m-7 4h2M16 4h5l-5 4h5"/></svg><span>Sleepy</span></button>
+<button class="pad emotion" data-a="mood:shock" data-hot="7" title="Shock (7)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#42386c" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.7" fill="#fff6e9"/><path d="M5.5 13h1m11 0h1" stroke="#f7a2ae" stroke-width="2"/><circle cx="8" cy="10" r="1.1"/><circle cx="16" cy="10" r="1.1"/><circle cx="12" cy="15" r="2"/></svg><span>Shock</span></button>
+<button class="pad action" data-a="game" data-hot="G" title="Play Star Pop (G)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 10 21 12 Q13 13 12 22 Q10 13 2 12 Q10 10 12 2Z"/><path d="M19 1v5m-2.5-2.5h5"/></svg><span id="gameText">Star Pop</span></button></div></div>
+  <div class="padgroup"><div class="between"><h3>Gesture</h3><span id="usualCues" class="hint">Q W E R &nbsp; Z S C F</span><button id="riceCue" aria-keyshortcuts="T" data-a="cue:rice" title="Give DeepSeek a bowl of rice (T)" hidden>Eat rice · T</button></div><div class="pads" id="cues" aria-label="Gestures"><button class="pad action" data-a="cue:wave" data-hot="Q" title="Wave (Q)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 3.8 3.7-3-8a1.4 1.4 0 0 1 2.6-1.1L9 12 6.5 4.6a1.4 1.4 0 0 1 2.7-1L12 11l-1.5-6.6a1.4 1.4 0 0 1 2.7-.7L15 11l-.6-4q-.1-2 2-1l1.3 7q1.6 8-6.5 9-3 .3-5.3-3L2 14q-1-2 1-2Zm16-9q4 2 3 7"/></svg><span>Wave</span></button>
+<button class="pad action" data-a="cue:wink" data-hot="W" title="Wink (W)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14q4-9 8 0M21 9l-7 4 7 3M5 20q7 3 13 0M10 2v4m-2-2h4"/></svg><span>Wink</span></button>
+<button class="pad action" data-a="cue:bow" data-hot="E" title="Bow (E)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7a7 7 0 0 1 14 0v4a7 7 0 0 1-14 0ZM2 22q0-4 4-5m12 0q4 1 4 5M9 11h1m4 0h1M5 9q6 0 8-4 1 3 6 4"/></svg><span>Bow</span></button>
+<button class="pad action" data-a="cue:hop" data-hot="R" title="Hop (R)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3M6 9l6-6 6 6M5 14l-2 2m16-2 2 2M4 21q8-2 16 0"/></svg><span>Hop</span></button>
+<button class="pad action" data-a="cue:shy" data-hot="Z" title="Shy (Z)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 2-4 2m16-4-4 2 4 2M3 18l4-3q3-2 4 0v6H7m14-3-4-3q-3-2-4 0v6h4M2 13l1-1m18 0 1 1"/></svg><span>Shy</span></button>
+<button class="pad action" data-a="cue:shake" data-hot="S" title="Shake (S)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8a11 11 0 0 1 20 0m0 0h-5m5 0V3M2 16a11 11 0 0 0 20 0M2 16h5m-5 0v5"/><circle cx="12" cy="12" r="3"/></svg><span>Shake</span></button>
+<button class="pad action" data-a="cue:clap" data-hot="C" title="Clap (C)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 5-8q1-2 2 0l-2 6 3-5v10l-5 3Zm18 0-5-8q-1-2-2 0l2 6-3-5v10l5 3ZM12 1v3M6 2l2 2m8 0 2-2"/></svg><span>Clap</span></button>
+<button class="pad action" data-a="cue:laugh" data-hot="F" title="Laugh (F)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m6 8 3 2-3 1m12-3-3 2 3 1M7 14h10q-5 9-10 0Z"/></svg><span>Laugh</span></button></div></div>
+  <button class="major talk" id="talk" data-a="talk" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4m4-7v10m4-14v18m4-13v8m4-11v14m4-9v4"/></svg> Hold to talk <kbd>Space</kbd></button>
+ </section>
+ <section id="track" class="tabbody" hidden>
+  <section class="block feed" aria-label="Streaming">
+   <div class="between"><h3>Stream to OBS</h3><span id="onAir" role="status">Offline</span></div>
+   <p>Turn on tracking below. Capture <strong>Pocket Stage Output</strong> in OBS and add a green Chroma Key filter. Add your mic separately in OBS.</p>
+   <button class="major" type="button" id="openFeed" aria-pressed="false" aria-keyshortcuts="O">Open live output</button>
+   <p class="outputSpec">1920 × 1080 · Green screen · Press O to toggle</p>
+   <details>
+    <summary>Transparent idle avatar</summary>
+    <p>Use this link in an OBS Browser Source at 1920 × 1080. It opens the selected avatar in a separate session without tracking. For live controls use the window above.</p>
+    <div class="feedLink"><input readonly id="obsLink" aria-label="Local browser source URL"><button type="button" id="copyObs" class="outline">Copy link</button></div>
+    <p>For a file URL, use the same computer. Keep this local path private.</p>
+   </details>
+  </section>
+
+  <div class="block">
+   <div class="between"><h3>Voice</h3><button id="micAction" class="emphasis" data-a="mic">Enable mic</button></div>
+   <p id="voiceState">Speak to move the lead character’s mouth.</p>
+   <div class="meter"><div id="level"></div></div>
+   <label class="between small">Sensitivity <input id="gain" type="range" min="0" max="100" value="50"></label>
+  </div>
+  <hr class="divider">
+  <div class="block">
+   <div class="between"><h3>Head motion</h3><button class="emphasis" id="headAction" data-a="head">Enable camera</button></div>
+   <p id="headState">The camera follows your head position and tilt. You can also move the pointer over the stage in manual mode.</p>
+   <div id="preview" hidden><canvas id="guide" width="384" height="288"></canvas></div>
+   <button class="outline" id="align" data-a="align" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V5q0-3 3-3h3m8 0h3q3 0 3 3v3m0 8v3q0 3-3 3h-3M8 22H5q-3 0-3-3v-3M8 9v2m8-2v2m-7 4q3 4 6 0"/></svg>Recenter</button>
+  </div>
+  <p class="notice">Tracking runs on this device. The camera preview stays in this panel. Recordings include your voice only if you choose to add it.</p>
+ </section>
+ <section id="record" class="tabbody" hidden>
+  <div class="block">
+   <div class="between"><h3 id="recHeading">New take</h3><span class="eyebrow" id="duration">90 sec max</span></div>
+   <div id="counter">0:00</div>
+   <p id="statusTake" role="status">Record the stage without the controls.</p>
+  </div>
+  <div class="block" id="takeSettings">
+   <div class="group"><button data-a="shape:wide">16:9 · 720p</button><button data-a="shape:square">1:1 · 1080p</button></div>
+   <label class="check"><input type="checkbox" id="recordVoice">Include my voice</label>
+   <p id="recordInfo">Turn on the microphone first to include speech.</p>
+   <button class="flag" data-a="record" id="startRec"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>Start recording</button>
+  </div>
+  <button class="flag" data-a="stop" id="stopRec" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>Stop recording</button>
+  <div class="block" id="deliver" hidden>
+   <button class="major" data-a="save"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>Save video</button>
+   <div class="flex"><button class="outline" id="replay" data-a="replay">Replay</button><button class="outline" id="discard" data-a="discard">Discard</button></div>
+  </div>
+  <p class="notice" id="clipNote">Record locally, then preview and save the clip. Switching away ends the take.</p>
+ </section>
+</aside>
+</main>
+</div>
+<div id="illustration" hidden>
+ <article role="dialog" aria-modal="true" aria-labelledby="portraitName">
+  <div class="between"><h3 id="portraitName"></h3><button id="closePortrait" class="square" aria-label="Close illustration"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <div class="art-frame"><img id="originalArt" alt=""></div>
+  <a id="openSource" target="_blank" rel="noreferrer" hidden>View original upload ↗</a>
+ </article>
+</div>
+<div id="shortcuts" hidden>
+ <article role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="between"><h2 id="guideTitle">Studio shortcuts</h2><button data-a="help" id="close" class="square" aria-label="Close help"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <div class="keys">
+   <div class="between">Demo or manual<kbd>P</kbd></div>
+   <div class="between">Speak while held<kbd>Space</kbd></div>
+   <div class="between">Switch lead on stage<kbd>Tab</kbd></div>
+   <div class="between">Solo or duo<kbd>L</kbd></div>
+   <div class="between">Walk left or right<kbd>A / D · ← / →</kbd></div>
+   <div class="between">Run while moving<kbd>Shift</kbd></div>
+   <div class="between">Recenter characters<kbd>Home</kbd></div>
+   <div class="between">Expression<kbd>1 – 7</kbd></div>
+   <div class="between">Gesture<kbd>Q W E R · Z S C F</kbd></div><div class="between">Eat rice as DeepSeek<kbd>T</kbd></div>
+   <div class="between">Change framing<kbd>V</kbd></div>
+   <div class="between">Play together or stop<kbd>J</kbd></div>
+   <div class="between">Start or end Rice Rush<kbd>I</kbd></div>
+   <div class="between">Play Rice Rush<kbd>Space / Enter</kbd></div>
+   <div class="between">Pause or resume Rice Rush<kbd>P</kbd></div>
+   <div class="between">Star Pop on or off<kbd>G</kbd></div>
+   <div class="between">Catch the star<kbd>Enter</kbd></div>
+   <div class="between">Next backdrop<kbd>B</kbd></div>
+   <div class="between">Open or close OBS output<kbd>O</kbd></div>
+   <div class="between">Toggle clean view<kbd>H</kbd></div>
+  </div>
+  <p>Double-click or double-tap to leave clean view. Press Esc to exit a replay or close this guide.</p>
+ </article>
+</div>
+<script>window.SOURCES=["Mio.png","Alpha.png","city.webp","sheet0.png","sheet1.png","sheet2.png","sheet3.png","sheet4.png","adult0.png","adult1.png","adult2.png","soft.png","laugh.png","blink.png"];window.NAMES=["DeepSeek","Alpha","Sakura","Yuzu","Nori","Luna","Mochi","Sora","Aki","Pip","Rin","Kiki","Momo","Haru","GPT","Claude","Gemini","DeepSeek · Sailor","GPT · Jade","Claude · Autumn","Gemini · Nova","GPT · Diva","Claude · Diva","Gemini · Diva","Qwen","Kimi","GLM"];window.PORTRAITS={14:"portraits.png",15:"portraits.png",16:"portraits.png"};</script>
+<script src="articulation.js"></script>
+<script src="voice.js"></script>
+<script src="tracker.js"></script>
+<script src="capture.js"></script>
+<script src="rig.js"></script>
+<script src="arms.js"></script>
+<script src="face.js"></script>
+<script src="guests.js"></script>
+<script src="diva-face.js"></script>
+<script src="adultarm.js"></script>
+<script src="divas.js"></script>
+<script src="motion.js"></script>
+<script src="stage.js"></script>
+<script src="play.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+;(()=>{
+ 'use strict';
+ const {min,max,sin,cos,PI,atan2}=Math,limit=(x,a=0,b=1)=>max(a,min(b,x));
+ const poses=[
+  {el:[325,623],w:[263,731],ink:'#713d54',light:'#fde7e8',dark:'#dfaab6',glint:'#fff4f4',edge:'#f6d5db',hair:['#9879b2','#d5c2ec','#a793c9','#8a77aa'],
+   cover:'M300 636 Q331 625 349 602 Q339 652 309 699 L304 707 L298 740 L300 773 L287 771 L276 754 L266 780 L254 795 L267 816 L259 819 L262 832 L249 833 L243 841 L233 842 L225 820 L218 839 L207 840 L207 794 L220 757 L243 736 L261 706 L280 664 L286 666Z',
+   cuff:'M280 668 Q295 672 311 692 L298 712 Q303 720 294 731 Q299 754 295 762 L288 763 Q282 755 289 741 L288 726 L292 721 L282 735 Q268 720 241 740Z',
+   hand:'M247 734 Q268 723 281 732 Q281 752 267 771 L254 798 Q264 803 263 815 L252 810 L258 825 L255 831 L247 826 L244 837 L237 838 L224 812 Q217 838 210 836 L212 794 L224 761Z'},
+  {el:[322,657],w:[268,762],ink:'#683935',light:'#fde7dc',dark:'#dda99c',glint:'#fff6eb',edge:'#f7d8c9',hair:['#792b22','#d05b3a','#af3929','#8a2d20'],
+   cover:'M291 650 Q310 658 329 653 L347 671 L350 691 L359 700 L316 720 L307 740 L314 784 L282 782 L265 809 L251 833 L251 858 L247 877 L210 879 L202 833 L213 790 L244 760 L231 735 L265 722 L278 699 L261 692 L261 673Z',
+   cuff:'M295 648 Q308 654 327 653 L346 671 L333 701 L303 742 L307 776 L299 779 L283 777 L254 760 L246 764 L236 740 L267 726 L283 692Z',
+   hand:'M258 757 L281 765 Q279 788 258 807 L245 834 L251 849 L244 866 L238 867 L238 873 L224 875 L210 873 L206 827 L219 790Z'},
+  {el:[330,612],w:[282,702],ink:'#744053',light:'#fde1de',dark:'#e7a7af',glint:'#fff1ef',edge:'#f9cece',hair:['#57418d','#b67cec','#704eac','#3e337e'],
+   cover:'M302 615 Q331 602 342 578 L358 634 L346 658 L317 690 L315 740 L293 741 L274 787 L271 800 L263 805 L258 816 L244 823 L238 820 L232 802 L225 812 L216 816 L223 775 L230 740 L254 718 L241 691 L271 673 L282 649Z',
+   cuff:'M310 613 Q327 605 342 582 Q345 603 354 624 L317 673 L310 686 L312 715 L305 733 L291 733 L270 707 L258 716 L244 695 L276 674 L291 645Z',
+   hand:'M280 691 L296 705 L289 738 L266 784 L266 799 L260 797 L256 813 L249 804 L248 817 L242 817 L234 789 L228 806 L220 811 L226 774 L234 743Z'}
+ ];
+ function path(c,d,f,s,w=1.3){
+  const q=new Path2D(d);
+  if(f){c.fillStyle=f;c.fill(q)}
+  if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke(q)}
+ }
+ function grad(c,x,y,u,v,colors){
+  const g=c.createLinearGradient(x,y,u,v);
+  colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));return g
+ }
+ function back(c,p,i){
+  c.save();c.clip(new Path2D(p.cover));c.clearRect(180,540,210,370);
+  c.fillStyle=grad(c,199,690,331,723,p.hair);
+  if(i===1){
+   path(c,'M168 579 H365 V840 L267 866 Q250 865 236 850 Q219 862 205 823 L177 803Z',c.fillStyle,'#6d2923');
+   path(c,'M210 681 Q206 858 277 854 Q247 832 245 770 C243 816 253 837 278 857 L322 742 L271 700Z','#9d3326','#82271a');
+   path(c,'M230 703 Q203 789 244 832 Q216 784 230 703','#ef754d');
+   path(c,'M270 733 Q247 801 278 834 Q245 810 270 733','#6e241c');
+   path(c,'M266 874 L355 692 L407 704 L413 926Z','#45313b','#211725',2);
+  }else{
+   c.fillRect(175,551,211,353);
+   const l=i?'#423182':'#84719f';
+   path(c,'M297 633 C182 698 256 837 204 865 C281 811 196 728 297 633Z',i?'#9161d1':'#cebbe4',l);
+   path(c,'M312 674 Q244 739 264 833 Q247 778 278 712Z',i?'#7751b7':'#b4a0d3');
+   path(c,'M226 721 Q207 793 222 824 Q216 750 226 721',i?'#d791ef':'#f0dafa');
+   if(!i){
+    path(c,'M222 655 Q215 713 302 752 Q264 817 190 951 L394 917 L399 543 L330 537Z',grad(c,260,685,342,762,['#d1c1e5','#977faa','#e5daf6']),'#7a6689');
+    path(c,'M306 681 Q300 717 373 778 L407 516 L242 570 L245 661 Q301 647 353 598 Q343 661 306 681Z',grad(c,287,636,357,682,['#fbf4ff','#dfd1ee','#fff9ff']),'#635275')
+   }else path(c,'M239 855 L362 623 L375 799Z','#36255b','#261a3a')
+  }
+  c.restore()
+ }
+ function ribbons(c,i){
+  c.save();c.lineCap='round';
+  if(!i){
+   path(c,'M289 634 C252 693 214 701 181 742 C153 774 185 836 184 874 C204 856 222 851 236 845 Q289 776 287 715Z',
+    grad(c,188,741,268,785,['#ad94c6','#d6c8ea','#a491c2','#8c7ca9','#a194bb']),'#84729a');
+   path(c,'M272 669 C179 735 174 750 207 831 Q177 751 272 669Z','#e5d9f6');
+   path(c,'M261 702 C206 753 254 776 219 854 Q255 814 261 702Z','#ded6f344');
+   path(c,'M269 709 C234 760 272 793 228 853 M254 699 Q195 743 216 808',null,'#7f6caa86');
+   path(c,'M303 635 Q261 718 300 752 Q291 799 227 872 Q263 829 294 850 L329 755 Q304 710 352 612Z',
+    grad(c,266,674,327,719,['#bbabd1','#e7d9ef','#bbacd6','#e0d7ef']),'#857799');
+   path(c,'M261 636 Q313 622 349 601 Q336 660 318 677 Q301 701 325 719 Q349 748 341 775 Q328 805 289 829 Q249 849 262 877 C273 830 323 822 325 780 Q322 761 286 715 Q267 689 261 636Z',
+    grad(c,269,665,325,700,['#e1d3eb','#fffcff','#ede4f6','#fffaff']),'#866d9b');
+  }else if(i===1){
+   path(c,'M194 658 C167 750 226 814 225 815 Q235 833 254 845 Q277 858 294 811 L344 716 L330 681Z',
+    grad(c,195,746,304,722,['#a43b27','#cb5334','#b8422a','#8f2d20','#6e2118']),'#803020');
+   path(c,'M198 689 C171 780 218 802 217 831 C223 795 194 793 198 689Z','#ed7045');
+   path(c,'M250 663 C204 742 231 812 276 847 C249 817 222 790 250 663Z','#ef7846');
+   path(c,'M266 693 Q228 795 279 837 Q251 791 266 693Z','#75231a');
+   path(c,'M286 676 Q242 769 291 818 Q262 750 304 695Z','#c9452b');
+   path(c,'M218 744 Q204 796 229 818 M263 693 Q253 780 287 816 M312 700 Q289 753 295 784',null,'#721f19b8');
+   path(c,'M183 729 C165 778 222 794 246 847 Q221 811 219 796 C218 779 171 750 183 729Z','#d05d3b','#973624');
+   path(c,'M236 688 Q239 747 273 835 Q252 756 236 688Z','#d66a3d');
+  }else{
+   path(c,'M270 626 C181 674 214 803 166 879 Q231 857 274 786 L342 668Z',grad(c,219,707,297,754,['#754cbc','#a774e2','#6c46ad','#4b3686','#423581']),'#493682');
+   path(c,'M279 645 C169 747 295 771 165 879 C245 830 252 806 238 749 Q232 698 279 645Z','#c987f36f');
+   path(c,'M292 648 C243 725 291 732 224 844 C282 784 302 707 292 648Z','#301f6963');
+   path(c,'M198 853 C290 791 207 773 260 683 M257 802 Q282 778 317 682',null,'#543474');
+   path(c,'M244 849 Q308 749 351 650 L371 664 L298 794Z','#36215e','#2f1e4b')
+  }
+  c.restore()
+ }
+ function make(c,img,i){
+  const p=poses[i],parts={coat:wardrobe(img,i)};
+  for(const n of ['hand','cuff','still','right']){
+   const z=document.createElement('canvas');z.width=265;z.height=400;
+   const a=z.getContext('2d');a.translate(-146,-534);
+   if(n==='right'){a.translate(1024,0);a.scale(-1,1)}else if(n!=='still')a.clip(new Path2D(p[n]));a.drawImage(img,0,0);parts[n]=z
+  }
+  for(const dir of [1,-1]){
+   const slot=dir<0?1024-411:146;
+   const raw=c.getImageData(slot,534,265,400);
+   c.save();if(dir<0){c.translate(1024,0);c.scale(-1,1)}back(c,p,i);ribbons(c,i);c.restore();
+   const repaint=c.getImageData(slot,534,265,400);
+   const tone=document.createElement('canvas');tone.width=265;tone.height=400;
+   const brush=tone.getContext('2d');brush.translate(-146,-534);
+   brush.lineJoin='round';brush.fillStyle='#fff';brush.strokeStyle='#fff';
+   const shape=new Path2D(p.cover);
+   for(let k=23;k>0;k--){brush.globalAlpha=1-k/24;brush.lineWidth=2*k;brush.stroke(shape)}
+   brush.globalAlpha=1;brush.fill(shape);
+   const w=brush.getImageData(0,0,265,400).data;
+   for(let y=0;y<400;y++)for(let x=0;x<265;x++){
+    const b=4*(y*265+x),m=4*(y*265+(dir<0?264-x:x));
+    const amt=(w[m+3]/255)**6;
+    for(let j=0;j<4;j++)raw.data[b+j]+=amt*(repaint.data[b+j]-raw.data[b+j])
+   }
+   c.putImageData(raw,slot,534)
+  }
+  return {p,i,...parts}
+ }
+ // Palm coordinates are local to the wrist. The little and ring fingers
+ // curl in earlier than the index, including on the way back down.
+ function palm(c,q,f,lean,i,soft){
+  c.lineCap=c.lineJoin='round';
+  const g=grad(c,-26,-32,23,-39,[q.dark,q.light,q.glint,q.light,q.edge]);
+  const d=new Path2D(),a=atan2(sockets[i].el[0]-q.w[0],q.w[1]-sockets[i].el[1])-.12;
+  // Interpolate the curled fingertip paths directly into the flat palm.
+  // Registration points are in the rest painting, facing down the wrist.
+  const tips=[[[262,813],[255,827],[240,836],[211,835]],[[248,852],[240,865],[228,873],[213,871]],[[265,795],[255,808],[245,815],[222,808]]][i];
+  const point=(x,y,u,v)=>{
+   const dx=u-q.w[0],dy=v-q.w[1]+3;
+   return [x*(1-soft)-soft*(cos(a)*dx+sin(a)*dy)/.79,y*(1-soft)+soft*(sin(a)*dx-cos(a)*dy)/1.28]
+  };
+  const off=(x,y)=>[q.w[0]+x,q.w[1]+y];
+  const blend=(xy,uv)=>point(...xy,...uv);
+  const edge=(p0,p1,p2,x0,x1,x2)=>d.bezierCurveTo(...blend(p0,x0),...blend(p1,x1),...blend(p2,x2));
+  d.moveTo(...blend([-13,8],off(13,-6)));
+  edge([-10,-10],[-22,-14],[-21,-42],off(16,17),off(-9,28),off(-12,48));
+  const spread=.41+.37*f;
+  for(const [j,[base,h,dx,tip,w]] of [[-21,29,-12,4,3.9],[-11,41,-4,3,4.4],[0,45,0,3,4.7],[11,40,10,3,4.75]].entries()){
+   const x=base+5+dx*spread+lean*(j===0?3:1.4),y=-42-h*(.64+.36*f)-j;
+   const e=base+(j===0?10:11),b=-43-(j===0?1:j===3?-6:4);
+   const [u,v]=tips[j],curl=(3-j)*(i===1?1.6:3.4),knuckle=off([-14,-25,-36,-42][j],[62,66,72,49][j]);
+   edge([base-.6,-49],[x-w-1,y+tip+9],[x-w,y+tip],off([-17,-25,-33,-37][j],61),[u+4-curl,v-17],[u+2,v-5]);
+   edge([x-w+.4,y-2],[x+w-.2,y-2],[x+w,y+tip+.3],[u+3,v+2],[u-3,v+2],[u-5,v-5]);
+   edge([x+w-.2,y+11],[e-2,-52],[e,b],[u-6-curl,v-12],off([-24,-34,-40,-44][j],66),knuckle);
+  }
+  const thumb=30+10*f;
+  edge([24,-31],[thumb-7,-51],[thumb,-47],off(-41,47),off(-40,44),off(-39,43));
+  edge([thumb+5,-42],[33,-33],[30,-27],off(-38,40),off(-38,39),off(-37,37));
+  edge([24,-16],[16,-14],[14,-6],off(-29,25),off(-22,18),off(-18,10));
+  d.lineTo(...blend([13,8],off(-13,-5)));d.closePath();
+  c.fillStyle=g;c.fill(d);c.strokeStyle=q.ink;c.lineWidth=1.32;c.stroke(d);
+  c.save();c.clip(d);c.globalAlpha*=1-soft*.8;
+  path(c,'M-20 -41 Q-21 -24 -11 -16 L-16 -40 Q-14 -44 -12 -44Z M10 -14 Q11 -29 23 -34 Q13 -26 10 -14','#da85815c');
+  path(c,'M-14 -37 Q-7 -41 -2 -37 M7 -36 Q11 -39 17 -34 M22 -35 Q11 -30 10 -19 M-7 -57 l4 -1 M4 -61 l4 0 M17 -56 l4 1',null,'#b8585888',.9);c.restore();
+  // The resting thumb lies over the folded fingers. It travels across
+  // the palm and clears the index as the wrist rolls outwards.
+  if(soft>.35){
+   const curl=limit((soft-.35)/.65),z=curl*curl*(3-2*curl);
+   const thumbEdge=new Path2D();
+   const place=(x,y)=>[(-cos(a)*x-sin(a)*(y+3))/.79,(sin(a)*x-cos(a)*(y+3))/1.28];
+   const u=-33+12*z,v=41+31*z;
+   thumbEdge.moveTo(...place(-6,29));
+   thumbEdge.bezierCurveTo(...place(-8,36),...place(u+12,v-14),...place(u+6,v));
+   thumbEdge.bezierCurveTo(...place(u+4,v+5),...place(u-4,v+5),...place(u-3,v-2));
+   thumbEdge.bezierCurveTo(...place(u-1,v-13),...place(-20,43),...place(-20,36));
+   c.save();c.globalAlpha*=z;c.fillStyle=grad(c,0,-49,10,-28,[q.edge,q.light,q.glint]);c.fill(thumbEdge);
+   c.lineWidth=1.12;c.strokeStyle=grad(c,0,-28,0,-50,[q.ink+"11",q.ink]);c.stroke(thumbEdge);c.restore();
+  }
+ }
+ // Costume-specific shoulder openings and fixed lengths. The forearm
+ // and the painted wrist rotate as one unit. Only the palm twists.
+ const sockets=[
+  {root:[325,610],el:[336,601],rad:16,
+   seam:'M287 545 H362 L349 600 Q329 620 287 636 Q269 641 246 659Z',line:'M289 630 Q336 615 349 599',
+   tones:['#d899a4','#fbdcdc','#fff4f3','#fde3e4','#e6b0bb'],edge:'#895665'},
+  {root:[322,638],el:[337,624],rad:23,
+   seam:'M250 582 H380 V682 H357 L350 675 Q347 670 327 671 Q318 669 319 664 Q337 663 333 655 C324 648 312 657 296 649 Q261 615 260 631 Q250 620 250 616Z',
+   tones:['#996456','#dbb5a1','#fff0e5','#f4dfd3','#b98775'],edge:'#805349'},
+  {root:[323,606],el:[344,576],rad:20,
+   seam:'M279 539 H361 L343 578 Q328 599 272 624 Q253 632 214 643 Z',line:'M276 623 Q331 603 342 579',
+   tones:['#9674a8','#d7bede','#f8e7ed','#eddbf0','#987baa'],edge:'#725486'}
+ ];
+ function sleeve(c,i,rig,ex,ey,still){
+  const {root:[sx,sy],rad:r,tones,edge,seam,line}=rig;
+  const mid=(sx+ex)/2;
+  // This section stays inside the flounce. Its rounded hem is shared
+  // with the rotating forearm so there is never a second joint.
+  const cloth=grad(c,ex+2,ey+4,sx,sy,i===0?['#f4bcbd','#fcd8d6','#d793a1']:i===1?['#936150','#f8d6be','#ba816a']:['#9675ac','#e0bcdc','#9773a2']);
+  if(i===1){
+   path(c,'M212 779 Q236 709 260 694 Q281 686 279 650 C294 621 332 686 350 664 Q342 682 352 701 Q326 686 320 764 C330 715 306 701 301 681 Q298 751 268 813 Q280 746 264 696 Q235 717 212 779Z',grad(c,257,670,338,695,['#c04729','#70251c','#451c19','#903021']));
+   path(c,'M252 684 C248 748 294 760 269 815 Q284 797 291 773 Q282 710 268 702 Q255 700 252 684Z',grad(c,252,713,286,726,['#a93521','#db633d','#be4528','#862316']),'#783426',1.1);
+   path(c,'M275 676 C267 713 318 704 287 813 C320 756 282 721 312 664 Q287 715 275 676Z','#982915');
+   path(c,'M283 674 Q281 725 300 759 M308 681 Q301 730 315 732 M250 716 Q252 769 274 786',null,'#641c1a87');
+   path(c,'M252 705 C254 746 274 758 271 783 Q263 743 252 705Z','#eb76448a');
+   path(c,'M266 648 C288 679 273 690 320 666 C347 691 357 662 358 650 L313 629Z',grad(c,274,638,309,683,['#986050','#815244','#efc1aa']),'#784241');
+  }else if(i===2){
+   path(c,'M264 630 Q309 637 341 574 Q354 630 333 663 Q307 710 305 750 C302 695 296 662 262 645Z',grad(c,276,667,336,689,['#523577','#967ab2','#d2bcde','#796297']),'#644873');
+   path(c,'M315 629 Q326 674 302 727 Q338 663 339 623Z','#dac7f183');
+   path(c,'M290 634 C321 681 274 724 248 817 Q292 772 308 657Z',grad(c,268,708,303,718,['#594583','#825d9b','#574178']),'#553778',1);
+   path(c,'M293 645 Q323 654 280 737 Q309 677 303 668Z','#c0a7de70');
+  }
+  const d=new Path2D();
+  d.moveTo(sx-r*.89,sy-11);
+  d.quadraticCurveTo(mid-r,sy+6,ex-r,ey);
+  d.bezierCurveTo(ex-r,ey+r*1.15,ex+r*.27,ey+r*1.24,ex+r*.83,ey+r*.62);
+  d.quadraticCurveTo(mid+r*1.35,sy+20,sx+r+.8,sy-10);
+  c.fillStyle=cloth;c.fill(d);c.lineWidth=1.28;c.strokeStyle=edge;c.stroke(d);
+  c.save();c.clip(new Path2D(seam));c.drawImage(still,146,534);c.restore();
+  if(line)path(c,line,null,i===0?'#917288':'#806196',1.2);
+ }
+ // The shoulder is the pivot for the illustrated sleeve. Its opening and
+ // the forearm share a moving elbow. Cloth extends past the joint at rest.
+ const coats=[
+  {s:[395,369], rest:[344,566],up:[243,470],wrist:[231,286]},
+  {s:[396,373],rest:[343,578],up:[249,462],wrist:[235,270]},
+  {s:[397,374],rest:[350,548],up:[254,469],wrist:[238,291]}
+ ];
+ // The originals are full illustrations. During a greeting the old shoulder,
+ // cuff and drape are removed together, up to the seam of the bodice.
+ const openings=[
+  'M368 368 Q385 352 413 353 L415 384 Q400 425 423 464 Q431 508 422 552 L412 568 Q399 584 395 609 L399 620 L376 645 C346 753 380 814 315 913 Q276 957 176 958 Q233 905 207 857 C146 754 271 711 212 657 Q185 610 253 563 Q300 531 352 481 Q372 451 368 410Z',
+  null,
+  'M366 369 Q386 356 413 358 L411 378 Q397 415 410 441 L416 463 Q427 486 431 499 Q419 520 411 563 Q405 590 372 624 Q397 674 341 683 Q296 778 230 840 Q201 875 184 905 Q165 844 199 750 Q218 688 240 631 C271 575 312 540 329 503 Q317 481 345 455 L350 428 L366 397Z'
+ ];
+ function hair(c,i){
+  const cat=i===2,ink=cat?'#392465':'#72618e',line=cat?'#432d7999':'#75648e99';
+  const deep=cat?['#251d55','#513593','#6445a6','#452882','#251748']:['#756591','#ab9aca','#baacd4','#9684b6','#66517f'];
+  const lit=cat?['#3e2776','#8b5cd3','#af82ee','#8356cc','#4d308a']:['#9f8ebe','#dacee9','#fffaff','#e5d9f4','#b1a0c3'];
+  const glint=cat?'#eaaaff88':'#fffaffc2';
+  c.save();c.clip(new Path2D(openings[i]));
+  c.fillStyle=grad(c,224,540,406,591,deep);c.fillRect(180,316,278,600);
+  // Long behind-the-back locks running past the waist. None of these
+  // contours terminate at the old elbow or follow the old cuff.
+  function lock(d,x,y,w,h,v){path(c,d,grad(c,x,y,x+w,y+h,v),ink,1.2)}
+  lock('M405 308 C350 442 425 467 366 621 Q353 670 350 799 C316 731 349 640 321 570 L378 288Z',349,477,69,10,deep);
+  lock('M361 377 C406 514 244 547 294 724 Q258 716 214 670 C237 546 318 550 361 377Z',262,542,85,50,deep);
+  lock('M395 318 C394 596 237 610 248 817 Q215 793 218 749 Q255 597 321 521 Q363 466 395 318Z',266,560,82,45,deep);
+  lock('M441 369 C409 450 446 519 359 634 Q330 680 330 769 C311 710 328 639 349 589 Q416 474 401 383Z',350,555,56,26,deep);
+  lock('M398 315 C363 479 347 482 271 545 Q231 579 231 652 Q244 603 306 566 C366 524 379 486 398 315Z',290,485,59,63,lit);
+  lock('M374 403 C379 523 301 561 281 618 C253 697 297 758 229 873 Q304 814 314 734 C321 625 316 611 347 545 Q387 467 374 403Z',272,604,58,12,lit);
+  lock('M286 586 C253 633 303 704 242 765 Q177 838 232 888 C205 814 305 819 309 688 Q299 714 292 723 Q307 681 286 586Z',220,754,67,41,lit);
+  path(c,'M399 430 Q386 550 342 624 Q374 547 375 513 Q389 478 399 430 M412 490 Q396 574 351 626 Q393 564 412 490 M338 536 C282 579 265 625 239 625 Q301 569 338 536 M295 610 Q284 642 297 691 Q283 657 295 610 M292 741 Q271 775 231 807 Q275 768 292 741',glint);
+  path(c,'M371 446 Q359 512 278 569 M391 506 Q376 587 339 642 M354 597 Q330 655 341 749 M366 527 C313 601 316 611 310 683 M302 638 Q287 713 304 700 M297 744 Q282 778 226 824 M265 670 Q251 694 221 714',null,line,1);
+  c.restore();
+  path(c,cat?'M411 378 Q397 415 410 441 L416 463 Q427 486 431 499 Q419 520 411 563 Q405 590 372 624 Q397 674 341 683':'M416 387 Q397 423 423 464 Q433 512 422 552 L413 566',null,ink,1.3)
+ }
+ function base(c,body,data,p){
+  if(!data||data.i===1||!(p.wave>.002)){c.drawImage(body,0,0);return}
+  const right=p.i===1,i=data.i,shift=ease((p.wave-.018)/.122);
+  c.save();
+  if(right){c.translate(1024,0);c.scale(-1,1)}
+  c.save();
+  // Only cut the side bearing the raised arm. Leave the far shoulder alone.
+  const cut=new Path2D(i?'M370 376 L394 380 L395 434 L420 491 L382 551 L318 627 L253 620 L342 514 L342 470 L369 427Z':'M374 372 L406 369 L400 435 L418 486 L398 548 L320 613 L267 581 L357 493 L373 456Z');
+  cut.rect(-2,-2,1028,1540);if(shift>=1)c.clip(cut,'evenodd');
+  if(right){c.translate(1024,0);c.scale(-1,1)}
+  c.drawImage(body,0,0);c.restore();
+  c.globalAlpha*=shift;c.drawImage(data.coat.back,180,310);
+  c.restore()
+ }
+ // Soften the outside tips where the newly exposed locks meet existing hair.
+ function fadeLocks(b,i){
+  const im=b.getImageData(0,0,270,605),d=im.data;
+  for(let y=0;y<605;y++)for(let x=0;x<270;x++){
+   const edge=x-(y<170?158-.05*y:y<270?149-(y-170)*.98:y<370?51-(y-270)*.34:17);
+   const a=limit(edge/24),v=limit(((i===0?601:548)-y)/113);
+   d[(y*270+x)*4+3]*=a*a*(3-2*a)*v*v*(3-2*v)
+  }
+  b.putImageData(im,0,0)
+ }
+ function wardrobe(img,i){
+  const z=document.createElement('canvas');z.width=248;z.height=423;
+  const c=z.getContext('2d');c.translate(-193,-292);
+  // Trace the original seams and jewelry, never the neighboring hair.
+  const layer=[
+   'M372 409 Q396 416 407 437 Q407 448 420 466 L408 512 Q406 556 385 600 Q372 587 365 586 Q345 574 355 541 Q324 562 309 597 Q282 607 268 629 Q301 601 285 568 Q267 550 303 543 L328 525 Q313 504 360 490 Q364 471 373 462 L373 410Z',
+   'M355 416 L380 428 Q368 465 377 500 L366 569 Q368 609 374 641 L378 663 Q363 673 348 666 Q317 663 334 652 Q320 648 305 652 Q284 648 279 644 Q267 641 260 624 Q262 610 299 595 L323 558 L341 515 L329 493 L348 475Z',
+   'M365 410 L366 401 L376 400 L382 395 L395 399 L406 405 L401 424 Q400 454 417 476 L429 504 L414 507 L404 516 L410 585 Q418 600 367 622 Q386 667 328 681 L310 636 L273 622 Q255 674 255 641 Q246 627 289 594 L321 544 L340 525 L332 504 L354 489 L332 469 L370 436 L363 425 L374 418Z'
+  ][i];
+  c.save();c.clip(new Path2D(layer));c.drawImage(img,0,0);c.restore();
+  const art=document.createElement('canvas');art.width=466;art.height=472;
+  if(i===1)art.getContext('2d').drawImage(img,0,0);
+  const back=document.createElement('canvas');
+  if(i!==1){back.width=270;back.height=605;const b=back.getContext('2d');b.translate(-180,-310);hair(b,i);b.setTransform(1,0,0,1,0,0);fadeLocks(b,i)}
+  return {z,art,back}
+ }
+ function lining(c,i,alpha,art){
+  c.save();c.globalAlpha*=alpha;
+  if(i===1){
+   const border='M354 405 L393 420 Q374 456 399 491 L410 508 Q417 543 401 590 Q386 665 347 736 Q317 788 272 847 Q224 878 203 801 Q197 748 234 722 Q272 698 253 642 Q243 618 272 600 Q331 549 321 489 Q337 470 354 405Z';
+   c.save();c.clip(new Path2D(border));
+   c.fillStyle=grad(c,257,556,388,598,['#a4381e','#cd4d25','#b24425','#8e2e1c','#43171b']);c.fillRect(178,385,253,503);
+   // The rear layer of hair falls past the shoulder. Tapered shadows follow
+   // the direction of the strand all the way down, behind the lifted cuff.
+   function curl(d,a,b,tilt,colors){
+    path(c,d,grad(c,a,579,b,579+tilt,colors),'#74271c',1.45)
+   }
+   const deep=['#7a2419','#b53f21','#c85934','#8e2e1b','#621c17'];
+   const copper=['#8c311f','#c24927','#f47843','#c9532b','#852218'];
+   curl('M395 398 C327 477 319 573 230 657 Q291 598 336 534 Q285 620 258 733 Q295 647 362 580 Q404 506 395 398Z',282,374,62,deep);
+   curl('M373 509 C379 588 224 677 268 841 Q271 797 296 752 Q310 664 341 617 Q320 676 319 720 Q332 651 377 601 Q406 558 402 467Z',271,382,48,deep);
+   curl('M382 408 C309 500 328 570 270 604 Q320 595 342 513 Q321 584 272 637 C350 603 358 495 382 408Z',287,342,22,copper);
+   curl('M293 560 C223 650 265 749 202 774 Q227 773 252 730 L250 751 Q256 641 293 560Z',239,286,28,copper);
+   curl('M381 498 C397 599 195 636 221 793 Q231 834 268 846 Q218 787 274 714 C332 641 392 582 381 498Z',290,349,55,copper);
+   path(c,'M363 559 C319 641 255 642 236 755 Q258 680 332 608 Q357 583 363 559 M350 476 Q337 560 299 587 Q327 550 350 476 M292 742 Q293 679 368 605 Q324 654 292 742','#f5955b92');
+   path(c,'M284 689 Q344 639 368 584 M317 630 Q378 568 379 532 M302 715 Q316 623 383 593 M280 622 Q353 579 362 474 M274 819 Q275 774 294 728',null,'#71251cca',1.25);
+   path(c,'M311 638 Q360 600 376 553 M352 533 Q365 492 365 469 M279 689 Q224 743 248 822',null,'#ffb67d9a',1.45);
+   c.restore();
+   // Wisp that crosses in front of the sleeve.
+   path(c,'M393 460 Q453 504 407 590 Q366 659 387 680 Q369 674 375 628 Q326 691 290 758 C306 704 445 560 393 460',grad(c,370,567,409,595,['#72201a','#d3532a','#f98549','#b63720','#641c14']),'#732012');
+   path(c,'M370 639 Q403 592 409 551 Q392 602 370 639','#ffbc7aab');
+  }
+  c.restore()
+ }
+ const ease=t=>limit(t)**2*(3-2*limit(t));
+ function greeting(c,data,u,fl,still){
+  const {i,p:q,cuff}=data,{s:[sx,sy],rest:[rx,ry],up:[ux,uy],wrist:[hx,hy]}=coats[i];
+  const {tones,edge,rad}=sockets[i],[wx,wy]=q.w;
+  const k=ease(u),mid=4*k*(1-k),wind=fl*ease((u-.68)/.32);
+  // During the lift the upper arm turns towards the lens. Forearm length
+  // in projection is shortest as the hand passes the collarbone.
+  const X=sx-6*k,Y=sy-11*k;
+  const ex=rx+(ux-rx)*k+mid*13+wind*2.5,ey=ry+(uy-ry)*k-mid*11+wind*1.8;
+  const a0=atan2(sx-rx,ry-sy),a1=atan2(X-ex,ey-Y);
+  const za=Math.hypot(ex-X,ey-Y)/Math.hypot(sx-rx,ry-sy);
+  const b0=atan2(rx-wx,wy-ry),b1=atan2(ux-hx,hy-uy);
+  const ang=b0+(b1-b0)*u+.073*wind,base=Math.hypot(wx-rx,wy-ry),high=Math.hypot(hx-ux,hy-uy);
+  const length=(base+(high-base)*k)*(1-.34*mid);
+  const r=rad+(i?3.2:2.7)*k;
+  c.save();c.lineJoin=c.lineCap='round';
+  if(i===1)lining(c,i,ease(u/.14),data.coat.art);
+  c.save();c.globalAlpha*=ease((u-.018)/.122);c.translate(X,Y);c.rotate(a1);c.scale(1,za);c.rotate(-a0);c.translate(-sx,-sy);
+  // A continuous undersleeve fills the shadow between each fabric fold.
+  if(i===1)path(c,'M362 383 Q348 506 302 596 Q335 632 377 604 C402 558 402 512 412 484 Q431 426 411 382 Q382 337 362 383Z',grad(c,337,462,414,487,['#b18b76','#fef0e4','#f9eade','#d2ac9a','#ad7b62']),'#804539');
+  else{
+   const curve=i?'M382 355 C375 375 373 398 373 412 Q387 428 398 415 Q404 391 423 373 Q423 332 403 335 Q385 337 382 355Z':'M382 357 C375 378 373 405 372 427 Q380 462 408 446 Q406 404 423 373 Q423 332 403 335 Q385 337 382 357Z';
+   path(c,curve,grad(c,364,420,414,423,[q.edge,q.light,q.glint,q.light,'#f7d3d0']),grad(c,392,334,395,418,['#a7757300','#a7757350','#a67575']),1.15);
+  }
+  if(i!==1){
+   const silk=i?['#9273b5','#e3cdee','#fff7f4','#d7c3ed','#af98cb']:['#9881b1','#dcd2f0','#fffffe','#dcd1ec','#a995be'];
+   path(c,i?'M372 418 C360 461 325 499 323 547 Q334 582 375 554 L405 451 L398 418Z':'M370 435 C363 480 323 505 318 562 Q330 602 368 576 Q382 496 411 454Z',grad(c,334,502,391,521,silk),i?'#745893':'#75658a');
+   path(c,'M374 468 Q352 514 337 527 Q342 506 374 468 M375 495 Q353 527 347 558 Q364 516 375 495','#fff9ffe0')
+  }
+  if(i!==1){
+   // The silk turns over at the sleeve opening and hangs from the elbow.
+   const edge=i?'#755287':'#847093';
+   const lining=grad(c,291,542,355,598,i?['#8165a1','#e5cfe9','#fff7f0','#c3abd9','#896dae']:['#8775ae','#e6d7f2','#fffaff','#c7b6dd','#927db0']);
+   const turn=i?'M328 520 C311 578 241 602 255 652 Q269 629 301 644 C333 662 362 650 366 606 L373 537Z':'M347 501 Q267 536 284 568 Q294 599 267 629 C311 604 341 637 369 609 Q400 581 386 521Z';
+   path(c,turn,lining,edge);
+   if(i)path(c,'M256 649 Q269 623 309 645 Q357 669 367 604',null,'#ffe4b6',2);
+   else path(c,'M273 624 C314 604 340 635 368 607 Q386 586 386 576',null,'#fffafd',2.2);
+  }
+  c.drawImage(data.coat.z,193,292);
+  if(i===1){
+   path(c,'M380 455 Q394 479 386 539 Q396 505 399 463Z M366 542 Q374 561 386 557 L374 585Z','#fff9eca8');
+   path(c,'M386 453 Q402 478 384 545 M376 551 Q385 564 390 536',null,'#a2756357',1.05);
+  }
+  c.restore();
+  c.save();
+  if(i===1){
+   c.clip(new Path2D('M383 331 L431 321 L434 400 L393 436 L348 410 Q370 347 383 331Z'));
+   c.drawImage(data.coat.art,0,0)
+  }
+  c.restore();
+  c.save();c.translate(ex,ey);c.rotate(ang);
+  const g=grad(c,-r,0,r,0,tones);
+  c.beginPath();c.moveTo(-12,length);
+  c.bezierCurveTo(-13,length*.64,-r-5,length*.32,-r,0);
+  c.bezierCurveTo(-r,-r*1.29,r,-r*1.29,r,0);
+  c.bezierCurveTo(r+5,length*.32,14,length*.59,12,length);
+  c.closePath();c.fillStyle=g;c.fill();c.lineWidth=1.3;c.strokeStyle=grad(c,0,-r,0,36,[edge+'9c',edge+'8a',edge,edge]);c.stroke();
+  if(!i){
+   path(c,'M-17 3 Q-15 38 -16 58 Q-18 31 -8 -2Z','#ee9b9940');
+   path(c,'M9 -3 Q21 26 13 75 Q16 25 9 -3Z','#fffdf9b0');
+   path(c,'M-11 13 Q-5 10 4 15',null,'#c479795e',1);
+  }else{
+   path(c,'M-22 2 Q-11 9 -5 36 L-14 20 Q-16 48 -12 79 L-7 53 Q-12 27 11 10 Q-6 27 -9 5Z',i===1?'#95593840':'#7757a343');
+   path(c,'M-19 8 Q-11 21 -10 46 M6 8 Q-6 17 -7 31 M15 9 Q23 39 13 68',null,edge+'87',1.05);
+   path(c,'M-3 8 Q16 19 11 53 Q24 22 -3 8Z','#fffafbaa')
+  }
+  c.translate(0,length);
+  c.save();c.translate(0,-2);
+  const eased=ease(u/.66);
+  c.rotate(PI-.083*(1-eased)+.058*k+.205*wind);
+  c.scale(.79+.3*eased,1.28-.163*eased-.23*mid);
+  palm(c,q,.74+.055*fl,fl*.52,i,1-eased);c.restore();
+  c.rotate(-b0);c.translate(-wx,-wy);c.drawImage(cuff,146,534);
+  if(i===1){
+   path(c,'M290 648 Q320 651 343 662 L341 674 L284 663Z',grad(c,284,650,340,670,['#c99781','#f7e0cf','#ebceb7','#bd8d76']),'#9c684c',1);
+   path(c,'M290 655 Q311 665 342 664 L337 677 Q314 681 284 666Z',grad(c,284,658,338,676,['#ab725c','#f5ddca','#fff4e6','#c79783']),'#875440');
+   path(c,'M289 663 Q311 673 336 673',null,'#d4a56d',2)
+  }
+  c.restore();
+  if(i!==1){
+   c.save();c.globalAlpha*=ease(u/.18);c.translate(X,Y);c.rotate(a1);c.scale(1,za);c.rotate(-a0);c.translate(-sx,-sy);
+   const rim=grad(c,rx+1,ry+20,rx+40,ry+17,i?['#fdf6f3','#e6d7f4','#ab95d0','#f8effc']:['#f4ebfa','#fffcff','#c9b5df','#efecfa']);
+   path(c,i?'M362 520 Q367 549 345 572 Q369 566 362 611 C395 580 379 555 362 520Z':'M357 533 Q369 560 340 591 Q367 582 362 608 Q390 570 357 533Z',rim,i?'#73528e':'#9380a9',1.15);
+   path(c,i?'M348 570 Q370 564 364 606':'M343 589 Q366 581 364 604',null,i?'#fce2b7':'#fffafa',1.8)
+   c.restore()
+  }
+  if(u<.12){c.save();c.globalAlpha*=1-ease(u/.12);c.clip(new Path2D(sockets[i].seam));c.drawImage(still,146,534);c.restore()}
+  c.restore()
+ }
+ // Two facing palms. The inner edge runs along x=32 and is tangent to
+ // its opposite at contact. The visible fingers stack from pinkie to index.
+ function profile(c,q,far){
+  const outline='M-14 9 Q-13 -1 -14 -11 C-16 -24 -12 -36 -8 -46 L-2 -64 Q0 -70 4 -68 L9 -79 Q11 -85 15 -83 L19 -90 Q23 -96 27 -92 Q29 -91 28 -86 Q32 -87 32 -82 L32 -54 C32 -46 31 -41 31 -36 Q33 -28 30 -20 C27 -13 19 -7 16 0 L13 10Z';
+  const skin=grad(c,-12,-42,32,-30,[q.edge,q.glint,q.light,q.light,q.edge]);
+  path(c,outline,skin,q.ink,1.42);
+  c.save();c.clip(new Path2D(outline));
+  path(c,'M-13 -26 Q-4 -14 1 -18 Q11 -12 17 -16 Q19 -10 32 -31 L27 -8 L13 11 L-16 12Z',grad(c,-6,-19,24,0,[q.edge+'2b',q.dark+'90']));
+  path(c,'M7 -45 Q17 -51 17 -42 Q17 -36 7 -34 Q16 -40 7 -45 M14 -53 L27 -86 L21 -57 L17 -46 Q19 -54 14 -53 M-9 -40 L0 -64 L-3 -44Z',q.dark+'81');
+  path(c,'M-10 -26 Q-9 -39 -3 -44 Q-5 -34 -4 -26 M2 -62 L9 -76 Q4 -61 3 -55 M15 -81 L21 -90 L16 -78','#fffdfac9');
+  path(c,'M27.7 -86 Q24 -85 23 -80 L16 -55 L14 -50 M15 -83 Q17 -81 15 -76 L7 -51 L4 -46 M4 -68 Q7 -67 5 -60 L-1 -44 M31 -39 Q27 -42 23 -35 L18 -28 Q16 -24 14 -23',null,q.ink+'c0',1.12);
+  path(c,'M22 -69 L25 -68 M12 -65 L15 -64 M4 -55 L6 -54 M-6 -40 L-2 -39 M5 -43 L8 -42 M14 -46 L17 -45 M-5 -15 Q3 -9 8 -11',null,q.ink+'57',.88);
+  path(c,'M-1 -62 Q2 -67 4 -65 Q5 -63 3 -60 L0 -56 Q-3 -55 -3 -57Z M11 -78 Q13 -83 15 -81 L13 -74 Q11 -72 10 -74Z','#fff9f1a8',q.dark+'94',.6);
+  if(far)path(c,'M16 -45 Q25 -54 29 -86 L35 -83 L37 -14 L21 -3 Q28 -17 24 -28Z','#965a5822');
+  c.restore()
+ }
+ // A separate relaxed curl for the bashful pose. The fingertips turn into
+ // the palm in order, with the thumb across the first two joints.
+ function tucked(c,q){
+  const skin=grad(c,-20,-42,28,-27,[q.edge,q.glint,q.light,q.light,q.edge]);
+  const d='M-14 9 L-13 -3 Q-23 -21 -22 -34 Q-21 -41 -17 -44 L-10 -53 Q-8 -58 -2 -57 L6 -64 Q11 -69 17 -64 L28 -56 Q34 -52 31 -46 Q30 -43 25 -44 L18 -47 L24 -39 Q31 -41 33 -35 Q38 -29 29 -19 Q27 -15 21 -12 L14 -2 L13 8Z';
+  path(c,d,skin,q.ink,1.4);
+  c.save();c.clip(new Path2D(d));
+  path(c,'M-18 -23 Q-12 -11 -2 -14 Q8 -9 27 -20 L11 12 L-17 9Z M-10 -53 L4 -58 Q11 -61 16 -56 L22 -51 Q12 -57 7 -55 L-3 -46Z M-18 -43 Q-7 -48 -1 -43 L10 -32 Q-1 -41 -5 -41Z',q.dark+'89');
+  path(c,'M-11 -52 Q-3 -52 0 -55 Q7 -60 12 -56 L24 -45 M-17 -44 Q-8 -49 -2 -46 L11 -36 Q16 -32 21 -36 M-20 -34 Q-15 -39 -9 -36 L0 -29 Q5 -25 9 -27 M24 -39 L17 -31 Q14 -26 17 -23 Q22 -20 28 -28',null,q.ink+'c4',1.19);
+  path(c,'M23 -33 Q26 -39 30 -35 Q32 -32 27 -28 Q21 -26 23 -33 M-17 -32 Q-10 -32 -8 -25 Q-15 -26 -17 -32','#fff9f0ad',q.dark+'a0',.72);
+  c.restore()
+ }
+ const highElbow=[[347,565],[341,578],[352,550]];
+ const level=[443,448,437];
+ function pairPose(data,p,j){
+  const {i,p:q}=data,[wx,wy]=q.w,[x,y]=sockets[i].el;
+  const blush=limit(p.shy||0),clap=limit(p.clap||0);
+  const shy=blush>clap,raw=shy?blush:clap;
+  const u=limit((raw-.003)/.945),k=ease(u),mid=4*k*(1-k);
+  const press=shy?0:ease(((p.contact||0)-.12)/.75);
+  const spread=1-press,side=j?1:-1;
+  const [hx,hy]=highElbow[i],t=p.t||0;
+  // The elbows settle into the garment as the forearms turn toward
+  // the camera. During the clap they open slightly on the backstroke.
+  const ex=x+(hx-x-(shy?0:11*spread))*k-15*mid;
+  const ey=y+(hy-y+(shy?0:5*spread))*k-5*mid;
+  const tx=shy?458+side*3+2*sin(t*3.8):480-42*spread;
+  const ty=level[i]+(shy?-23+side*6+2*sin(t*3.8):side*2.4-5*spread);
+  const yW=wy+(ty-wy)*(u*u*(1.8-.8*u));
+  let xW=wx+(tx-wx)*(1-(1-u)**1.66);
+  // The fingers lead on the way in. Keep each hand on its own side
+  // throughout the lift, including the few frames it points across.
+  const bend0=atan2(x-wx,wy-y);
+  const final=shy?.19+side*.06:-.158*spread;
+  const turn=(PI+bend0-.1)*(1-ease(u/.91))+final*ease(u/.91);
+  const reach=(shy?69:94)*max(0,sin(turn))+max(0,cos(turn))*32;
+  xW=min(xW,512-reach-24*(1-ease((u-.54)/.43)));
+  // Both palms meet on one plane. A slight tilt toward the partner
+  // keeps the bases staggered and the fingertips in the same plane.
+  const roll=k*(shy?0:[.108,-.14,.085][i]+.028*sin(4*t));
+  const a=side*(512-xW),b=yW-(level[i]-42);
+  return {ex,ey,xW:512-side*(a*cos(roll)-b*sin(roll)),yW:level[i]-42+a*sin(roll)+b*cos(roll),turn:turn-side*roll,k,u,shy,press,bend0}
+ }
+ function paired(c,data,p,j,still){
+  const {i,p:q,cuff,hand}=data,rig=sockets[i],[wx,wy]=q.w;
+  const {ex,ey,xW,yW,turn,k,u,shy,bend0}=pairPose(data,p,j);
+  const dir=atan2(ex-xW,yW-ey),length=Math.hypot(xW-ex,yW-ey);
+  const {tones,edge}=rig,r=rig.rad+2.6*k;
+  c.lineJoin=c.lineCap='round';
+  if(i===1)sleeve(c,i,rig,ex,ey,still);
+  c.save();c.translate(ex,ey);c.rotate(dir);
+  const shape=new Path2D();
+  shape.moveTo(-12,length+2);
+  shape.bezierCurveTo(-13,length*.64,-r-4,length*.38,-r,0);
+  shape.bezierCurveTo(-r,-1.19*r,r,-1.19*r,r,0);
+  shape.bezierCurveTo(r+4,length*.32,13,length*.78,12,length+2);
+  shape.closePath();
+  c.fillStyle=grad(c,-r,0,r,0,tones);c.fill(shape);
+  c.strokeStyle=grad(c,0,-r,0,29,[edge+'6a',edge+'a8',edge]);c.lineWidth=1.31;c.stroke(shape);
+  c.save();c.clip(shape);
+  if(!i){
+   path(c,'M-19 3 Q-16 38 -13 62 Q-18 21 -7 1 M11 10 Q17 38 14 78 L20 17Z','#da8c984f');
+   path(c,'M-10 12 Q-5 16 7 13',null,'#bc685855',1.04);
+   path(c,'M9 18 Q15 41 11 94 Q19 28 9 18','#fff7f2c9')
+  }else{
+   path(c,'M-24 1 Q-9 10 -4 42 L-6 21 Q-15 31 -15 59 Q-17 31 -24 1 M-9 5 Q-4 22 15 6 Q5 20 8 32 Q-2 24 -9 5',i===1?'#95593845':'#69539e52');
+   path(c,'M-16 5 Q-12 8 -5 29 M-13 43 Q-9 31 5 18 M19 9 Q16 31 18 46',null,edge+'88',1.03);
+   path(c,'M3 5 Q11 18 11 51 Q20 13 3 5','#fffdfaaa')
+  }
+  c.restore();c.restore();
+  // Fold the hanging fabric over the near edge of the moving elbow.
+  // Preserve a single connected opening as the arm turns up.
+  c.save();c.translate(ex,ey);c.globalAlpha*=ease((u-.18)/.52);
+  const silk=i===0?['#9b8bb7','#ebdff6','#fffaff','#daccf0']:i===1?['#956e60','#ead2c3','#fff4e9','#efdbca']:['#a28ac4','#d9c5ef','#f8eeff','#d0bbe2'];
+  path(c,'M-19 -27 Q-29 -1 -15 12 Q1 30 23 6 Q14 27 2 29 Q-13 29 -25 15 Q-33 1 -19 -27Z',grad(c,-26,8,17,28,silk),i===1?'#9c7568':'#816a98',1.11);
+  path(c,'M-21 -17 Q-24 15 -4 17 Q9 22 20 11',null,i===2?'#fada97':'#fffbf9',1.98);
+  c.restore();
+  c.save();c.translate(xW,yW);
+  const roll=dir-bend0;
+  c.save();c.rotate(turn);
+  if(shy)tucked(c,q);else profile(c,q,j);
+  c.restore();
+  c.rotate(roll);c.translate(-wx,-wy);c.drawImage(cuff,146,534);
+  c.restore();
+  if(u<.135){c.save();c.globalAlpha*=1-ease(u/.135);c.drawImage(still,146,534);c.restore()}
+ }
+ function draw(c,data,p){
+  const {p:q,i,hand,cuff}=data,rig=sockets[i];
+  for(let j=0;j<2;j++){
+   const s=j?1:-1,[x,y]=rig.el,[wx,wy]=q.w,a=p.arms[j];
+   const wave=limit((p.i||0)===j?p.wave||0:0),clap=limit(p.clap||0),shy=limit(p.shy||0);
+   const amp=limit(Math.abs(p.speed||0)*1.9),phase=p.phase||0;
+   const flutter=limit((a.r*s-.56*wave)*1.85,-1,1),beat=limit((-a.x*s-51*clap)/43)*clap;
+   const busy=max(clap,shy),air=p.air||0;
+   const swing=(-.36*amp+.45*s*sin(phase)*amp)*(1-busy);
+   const theta=-clap*2.17+.07*beat-1.79*shy+.67*air*(1-busy)+swing;
+   const still=j?data.right:data.still;
+   c.save();if(j){c.translate(1024,0);c.scale(-1,1)}
+   if(wave>.002){greeting(c,data,wave,flutter,still);c.restore();continue}
+   if(busy>.003){paired(c,data,p,j,still);c.restore();continue}
+   const idle=limit((.017-Math.abs(theta))/.014);
+   if(idle>=1){c.drawImage(still,146,534);c.restore();continue}
+   const L=Math.hypot(wx-x,wy-y),bend0=atan2(x-wx,wy-y),ang=bend0+theta;
+   
+   const ex=x-(i===2?4:8)*(clap+shy);
+   const ey=y+14*(clap+shy);
+   const {tones,edge,rad:r}=rig;
+   c.lineJoin=c.lineCap='round';
+   sleeve(c,i,rig,ex,ey,still);
+   c.save();c.translate(ex,ey);c.rotate(ang);
+   const axis=grad(c,-r*1.2,0,r*1.2,0,tones);
+   c.beginPath();c.moveTo(-13,L-3);
+   c.bezierCurveTo(-12,L-37,-r-6,42,-r,0);
+   c.bezierCurveTo(-r,-r*1.26,r,-r*1.26,r,0);
+   c.bezierCurveTo(r+6,39,10,L-43,13,L-3);
+   c.closePath();c.fillStyle=axis;c.fill();
+   const rim=grad(c,0,-r,0,22,[edge+'0d',edge+'83',edge,edge]);
+   c.lineWidth=1.3;c.strokeStyle=rim;c.stroke();
+   if(i===0){
+    path(c,'M-14 -1 Q-16 22 -13 47 Q-14 12 -8 -4Z','#ecabb063');
+    path(c,'M10 13 Q15 25 14 52 Q18 31 10 13Z','#ffffffae');
+    path(c,'M-9 16 Q-4 11 2 14',null,'#bd677339',.9)
+   }
+   if(i===2){
+    path(c,'M-20 19 Q-19 15 -4 18 L8 10 Q18 21 18 33 L10 24 Q-6 26 -20 19',grad(c,-19,20,17,30,['#61458155','#efccda70','#8d68a366']),null);
+    path(c,'M-15 20 L6 18 L4 26 Q-8 35 -11 48 M15 14 Q9 32 12 48',null,'#65478f77',.95);
+   }
+   if(i!==0){
+    path(c,'M-17 0 Q-13 9 -3 41 Q-9 15 -1 5 Q-9 9 -17 0 M-1 9 Q2 5 16 36 Q11 5 -1 9',i===2?'#9978ad4a':'#96655045');
+    path(c,'M6 15 Q20 31 16 48 L12 23Z','#fff8f2a8');
+    path(c,'M-14 -1 Q-10 6 -2 8 Q-8 15 -6 26 M2 9 Q15 12 17 25',null,i===2?'#8c6b9a87':'#a7786987',.94);
+    path(c,'M-19 8 Q-19 29 -14 64 L-11 31 Q-17 29 -19 8Z',i===2?'#bea5d44a':'#a9735962')
+   
+   }
+   // Relaxed, side-on fingers open as the wrist rolls to face camera.
+   const f=limit(busy/.79),k=f*f*(3-2*f);
+   const turn=busy>.0001;
+   if(!turn){
+    c.save();c.rotate(-bend0);c.translate(-x,-y);c.drawImage(hand,146,534);c.restore()
+   }
+   else{
+    c.save();c.translate(0,L-3);
+    const bend=-clap*(.94-.23*beat)-.11*shy;
+    c.rotate(PI+bend-.12*(1-k));
+    c.scale(.79+.21*k-.38*clap-.19*shy,1.28-.29*k);
+    palm(c,q,0,flutter,i,1-limit(busy/.42));c.restore()
+   }
+   c.rotate(-bend0);c.translate(-x,-y);c.drawImage(cuff,146,534);
+   if(i===1){
+    path(c,'M292 652 Q310 661 342 661 L341 669 Q318 672 288 660Z',grad(c,297,655,344,672,['#f5ddca','#fff4e6','#c79783']),'#915d4b');
+    path(c,'M298 657 L304 659 M316 661 L331 664',null,'#d79d63',1.8)
+   }
+   c.restore();
+   if(Math.abs(theta)<.54){
+    c.save();c.globalAlpha*=1-limit((Math.abs(theta)-.23)/.31);
+    c.clip(new Path2D(rig.seam));c.drawImage(still,146,534);c.restore()
+   }
+   if(idle>0){c.save();c.clip(new Path2D('M146 535 H411 V692 H146Z'));c.globalAlpha*=idle;c.drawImage(still,146,534);c.restore()}
+   c.restore()
+  }
+ }
+ window.AdultArms={make,draw,base,pairPose};
+})();

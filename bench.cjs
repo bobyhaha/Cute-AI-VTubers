@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs');
+const {createCanvas,loadImage,GlobalFonts,Path2D}=require('@napi-rs/canvas');
+global.window=global;
+global.document={createElement:()=>createCanvas(16,16)};
+global.Path2D=Path2D;
+GlobalFonts.registerFromPath('assets/inter.woff2','Inter');
+const q={fs,createCanvas,loadImage};
+for(const file of ['rig','cel','festival','diva-face','adultarm','divas','motion','stage'])if(q.fs.existsSync('./src/'+file+'.js'))require('./src/'+file+'.js');
+q.assets=["fest0","fest1","city","fest2","fest3","fest4","fest5","fest6","adult0","adult1","adult2","soft","laugh","blink","joy0","joy1","joy2","joy3","joy4","joy5","joy6","bento","port","kind0","kind1","kind2","kind3","kind4","kind5","kind6","kind7","cheer7"];
+q.full=async()=>Promise.all(q.assets.map(n=>q.loadImage('assets/'+n+'.webp')));
+q.save=(name,c)=>q.fs.writeFileSync('qa/'+name+'.png',c.canvas.toBuffer('image/png'));
+q.opts=(id,extra={})=>({cast:'mio',lead:'mio',slots:[id,1],bg:'clear',demo:false,portrait:false,mood:'smile',...extra});
+module.exports=q;

@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
   return n
  }
  for(const kind of ['clap','shy']){
-  const y=kind==='clap'?599:657
+  const y=kind==='clap'?560:657
   const m=Motion.create(0),o=opts(22)
   c.clearRect(0,560,1024,156);c.drawImage(r.body,0,0)
   const regions=[264,654]
@@ -73,5 +73,46 @@ const assert=require('node:assert/strict');
   }
   assert(frames>=95)
   console.log('Claude',kind,{frames,restingSleeves:0})
+ }
+})()
+
+// Test the rendered wave too. A correct elbow transform can still drag a
+// second flounce below the joint or leave a wedge in the exposed shoulder.
+;(async()=>{
+ const imgs=await full()
+ for(const id of [22,23])for(const side of [0,1]){
+  const r=Divas.make(imgs[id-13],id,...imgs.slice(11,14))
+  const actor=side?'alpha':'mio',o=opts(id,{cast:actor,lead:actor,slots:[id,id]})
+  const m=Motion.create(side),c=createCanvas(208,280).getContext('2d')
+  c.translate(-230,-320)
+  if(side){c.translate(1024,0);c.scale(-1,1)}
+  c.drawImage(r.body,0,0)
+  const pixels=(x,y,w,h)=>c.getImageData(x-230,y-320,w,h).data
+  const shoulder=()=>pixels(390,350,21,44)
+  const original=shoulder()
+  let frames=0
+  for(let k=-30;k<230;k++){
+   m.update(1/120,k/120,0,o,[[0,'wave']])
+   if(m.p.wave<.95)continue
+   c.clearRect(side?586:230,320,208,280)
+   AdultArms.base(c,r.body,r.arms,m.p)
+   AdultArms.draw(c,r.arms,m.p)
+   if(id===23){
+    const now=shoulder()
+    let holes=0
+    for(let n=0;n<now.length;n+=4){
+     if(original[n]>210&&original[n]>original[n+2]+5&&now[n]<190)holes++
+    }
+    assert.equal(holes,0,'gap in waving shoulder at '+k)
+   }else{
+    const now=pixels(250,526,120,62)
+    let cloth=0
+    for(let n=0;n<now.length;n+=4)if(now[n+1]>160&&now[n+2]>140)cloth++
+    assert.equal(cloth,0,'loose fabric below waving elbow at '+k)
+   }
+   frames++
+  }
+  assert(frames>100)
+  console.log('wave composite',id,side,{frames})
  }
 })()

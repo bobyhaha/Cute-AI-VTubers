@@ -77,10 +77,13 @@ function peaks(path){
  fingers.scale(4,4);fingers.translate(20,98);fingers.fill(path)
  const pixels=fingers.getImageData(0,0,240,240).data
  const tips=[]
+ let summit=240,first,last
  let peak=240,valley=240,fall=false
  for(let x=0;x<240;x++){
   let y=0
   while(y<240&&pixels[(y*240+x)*4+3]<128)y++
+  if(y<summit){summit=y;first=x}
+  if(y===summit)last=x
   if(!fall){
    peak=Math.min(y,peak)
    if(y-peak>=8){
@@ -92,7 +95,7 @@ function peaks(path){
    if(valley-y>=8){peak=y;fall=false}
   }
  }
- return tips
+ return {tips,tipX:(first+last+1)/8-20}
 }
 // Sample signed horizontal separation of the two profile shapes along each
 // shared row at twice the atlas resolution. 0 means the two shapes touch.
@@ -145,6 +148,7 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
    const m=Motion.create(side),role=side?'alpha':'mio',shy=kind==='shy'
    const o=opts(id,{cast:role,lead:role,slots:[id,id],look:{x:side?.92:-.92,y:.16,tilt:side?.42:-.37}})
    let last=null,peak=0,held=0,contacts=0,releases=0,together=false,count=0,mid=[],dy=[],length=[],widest=0,closest=Infinity,depth=0
+   let maxAngle=0,maxLevel=0,maxOffset=0
    let checkedHands=0,openHands=0,pressedHands=0
    const projected=[],chinClearance=[],openClearance=[],wristHeight=[]
    const check=(test,why)=>{if(!test)errors.push([name,side,kind,round(k/f),why])}
@@ -165,8 +169,19 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
      check(upper>-19,'fingers too near mouth')
      check(Math.abs(joints[0].ey-joints[1].ey)<=7.01,'elbow stagger exceeded seven units')
      if(lift>=.999){
+      // A seam can still pass if the wrists are staggered or the fingers
+      // fan out on the rebound. Measure both axes and the actual drawing.
+      const [left,right]=palms
+      const inclination=({m})=>Math.atan2(-m.c,m.d)*180/Math.PI
+      const angle=Math.abs(inclination(left)-inclination(right))
+      const level=Math.max(Math.abs(left.m.f-right.m.f),Math.abs(left.b[1]-right.b[1]))
+      maxAngle=Math.max(maxAngle,angle)
+      maxLevel=Math.max(maxLevel,level)
+      check(angle<.5&&level<.5,'clap hands tilted or uneven')
       for(const {local} of palms){
-       const tips=peaks(local)
+       const {tips,tipX}=peaks(local)
+       maxOffset=Math.max(maxOffset,Math.abs(tipX))
+       check(Math.abs(tipX)<1,'longest finger off wrist axis')
        checkedHands++
        check(tips.length>=4&&tips.length<=5,'four distinct fingertips required: '+tips)
        check(tips[2]<tips[1]&&tips[2]<tips[3]&&tips[0]>tips[1],'finger lengths out of order')
@@ -235,7 +250,7 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
    check(peak<(shy?58:35),'motion discontinuity')
    check(m.p[kind]<.003,'did not return to idle')
    const bounds=v=>[Math.min(...v),Math.max(...v)].map(round).join('–')
-   summary.push({name,side,kind,count,held,checkedHands,openHands,pressedHands,contacts,releases,closest:round(closest),widest:round(widest),deepest:depth,handY:bounds(mid),rise:bounds(dy),forearm:bounds(length),...shy?{}:{allLengths:bounds(projected),contactGap:bounds(chinClearance),openGap:bounds(openClearance),wristBelowChin:bounds(wristHeight)},maxStep:round(peak)})
+   summary.push({name,side,kind,count,held,checkedHands,openHands,pressedHands,maxAngle:round(maxAngle),maxLevel:round(maxLevel),maxOffset:round(maxOffset),contacts,releases,closest:round(closest),widest:round(widest),deepest:depth,handY:bounds(mid),rise:bounds(dy),forearm:bounds(length),...shy?{}:{allLengths:bounds(projected),contactGap:bounds(chinClearance),openGap:bounds(openClearance),wristBelowChin:bounds(wristHeight)},maxStep:round(peak)})
   }
  }
  save('pair-study',sheet)

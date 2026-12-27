@@ -9,7 +9,7 @@ If you are working from the game repository, run `npm install` and `npm run buil
 
 ## Optional owner chat
 
-Chat defaults to off. Leave both secrets unset unless the managed Sites ingress strips client-supplied `oai-authenticated-user-id` headers and supplies the authenticated identity itself. Never trust that header on a publicly reachable origin that bypasses Sites.
+The server-funded connection defaults to off. Players can use their own browser-compatible HTTPS endpoints even with no server secrets. Only Afterglow permits external HTTPS connections. The Worker never proxies player-supplied destinations. Leave both secrets unset unless the managed Sites ingress strips client-supplied `oai-authenticated-user-id` headers and supplies the authenticated identity itself. Never trust that header on a publicly reachable origin that bypasses Sites.
 
 Configure `PPAPI_API_KEY` and `AFTERGLOW_OWNER_ID` only as server-side Worker secrets. Use the exact Sites user ID for the owner. Keep both values out of source, HTML, browser storage and logs. The server sends chat text and scene context to the configured model service only for authorized requests.
 

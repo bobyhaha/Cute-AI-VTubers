@@ -95,7 +95,7 @@ for (const [route, originalFile] of [
   const csp = serve.headers.get('content-security-policy');
   assert(!html.includes(';base64,'));
   for (const value of ["default-src 'none'", "img-src 'self'", "font-src 'self'",
-    route.endsWith('/afterglow') ? "connect-src 'self'" : "connect-src 'none'",
+    route.endsWith('/afterglow') ? "connect-src 'self' https:" : "connect-src 'none'",
     studio ? 'media-src blob:' : "media-src 'none'"]) assert(csp.includes(value));
   assert(!csp.includes("script-src 'unsafe-inline'"));
   for (const [,attrs,code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {

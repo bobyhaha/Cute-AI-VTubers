@@ -30,9 +30,31 @@
 #status{font:14px/1.4 Inter,sans-serif;color:#decfdf;margin-top:10px}
 @media(max-width:600px){#aside article{padding:14px}#status{font-size:13px}#aside button{padding:8px 12px}#aside{padding:0 10px max(10px,env(safe-area-inset-bottom))}}
 @media(max-height:550px) and (min-width:521px){#aside article{margin-right:0;width:66%;padding:10px 15px}#reply{font-size:16px}#status{font-size:12px}}
+
+#connections{position:absolute;top:max(22px,4vh);right:max(20px,4vw);box-shadow:0 4px 18px #24133938}
+#connection{background:linear-gradient(158deg,#322343,#20152d);padding:clamp(16px,4vw,29px);max-height:92dvh}
+#connection h2{font-size:32px;margin:0}
+#connection p,#payer{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#connection #activeAPI,#payer{color:#ffd199}
+#settings{display:grid;gap:10px;margin-top:7px}
+#settings label{font-size:14px;font-weight:600;display:grid;gap:5px;min-width:0}
+#settings select,#settings input{background:#1d1428;color:#fff8f3;font:16px Inter,sans-serif;border:1px solid #dac5df55;padding:10px 13px;border-radius:12px;width:100%;min-width:0}
+#settings input:read-only{color:#d4bfd5}
+#settings input:focus-visible,#settings select:focus-visible{outline:2px solid #ffc99f}
+#settings p{padding:0}
+#connection #recipient{color:#ffcfa2}
+#connection #connectionError{color:#ffb0ac}
+#connectionError:empty{display:none}
+#settings nav{margin:4px 0 0}
+#connection #disconnect{margin-left:auto}
+#useServer{margin-top:12px;overflow-wrap:anywhere}
+#aside header nav{margin:0;gap:5px}
+#payer{margin:3px 0}
+@media(max-width:500px){#aside header button{font-size:12px;padding:6px 9px}#companion{font-size:22px}#connection h2{font-size:27px}#connection button{padding:8px 13px}}
+@media(max-height:550px){#connections{top:9px;right:12px}#connection{padding:13px 18px}}
 </style></head><body>
 <canvas id="stage" aria-hidden="true"></canvas>
-<section id="cover"><small>✦ &nbsp; A Pocket Stage story</small><h1>Afterglow</h1><p>Three invitations. One summer night.</p><nav><button class="hot" id="begin">New story &nbsp; ›</button><button id="resume">Continue</button><button id="camera">Photo booth</button></nav><button id="shelf">✧ &nbsp; Memories</button></section>
+<section id="cover"><small>✦ &nbsp; A Pocket Stage story</small><h1>Afterglow</h1><p>Three invitations. One summer night.</p><nav><button class="hot" id="begin">New story &nbsp; ›</button><button id="resume">Continue</button><button id="camera">Photo booth</button></nav><button id="connections">Connect AI</button><button id="shelf">✧ &nbsp; Memories</button></section>
 <section id="story" hidden><header><div><small id="tag"></small><span id="place"></span></div><nav><button id="talk" class="hot" hidden>Talk</button><button id="save">Save</button><button id="load">Load</button><button id="log">Log</button><button id="home">Title</button></nav></header>
 <article><div id="words"><h2 id="name"></h2><p id="text" aria-live="polite"></p></div><div id="options"></div>
 <footer><button id="back">‹ Back</button><button id="auto">Auto</button><button id="speed">Instant</button><button id="hide">Hide</button><button id="next">Next &nbsp; ✦</button></footer></article></section>
@@ -43,12 +65,27 @@
 <button id="zoom">Close-up</button><button id="replay">Replay</button><button class="hot" id="photo">Save PNG</button><button id="leave">Title</button>
 </nav></section>
 <section id="aside" aria-label="Private conversation" hidden><article>
-<header><h2 id="companion"></h2><button id="return">Back to story</button></header>
+<header><h2 id="companion"></h2><nav><button id="change">API</button><button id="return">Back to story</button></nav></header><p id="payer"></p>
 <p id="echo"></p><p id="reply" aria-live="polite"></p>
 <form id="compose" autocomplete="off">
 <input id="pass" type="password" hidden placeholder="Session code from terminal" autocomplete="off" aria-label="Session code" maxlength="32">
 <input id="message" aria-label="Your message" autocomplete="off" placeholder="Say something…   聊一聊" maxlength="400" required>
 <button class="hot" id="send" type="submit">Send</button></form>
 <p role="status" id="status"></p></article></section>
+<dialog id="connection" aria-labelledby="connectTitle">
+<header><h2 id="connectTitle">AI connection</h2><button id="cancelAPI" type="button">Close</button></header>
+<p id="activeAPI"></p>
+<form id="settings" autocomplete="off">
+<label>Provider<select id="provider"><option value="ppapi">PPAPI</option><option value="openrouter">OpenRouter</option><option value="custom">Custom · OpenAI compatible</option></select></label>
+<label>API base URL<input id="base" type="url" placeholder="https://api.example.org/v1" maxlength="450" spellcheck="false" autocomplete="off" required></label>
+<label>Model ID<input id="model" placeholder="Model from your account" maxlength="160" spellcheck="false" autocomplete="off" required></label>
+<p id="recipient"></p>
+<label>Your API key<input id="token" type="password" placeholder="For this tab only" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="1024" required></label>
+<p>Use a limited key approved for browser use. Each Send may cost credits. Disconnect or reload to forget the key. For private keys or blocked requests, use <code>npm run connect</code> from the project folder.</p>
+<p id="connectionError" role="alert"></p>
+<nav><button class="hot" type="submit">Use connection</button><button type="button" id="disconnect" hidden>Disconnect</button></nav>
+</form>
+<button id="useServer" hidden>Use terminal</button>
+</dialog>
 <dialog id="modal"><h2 id="heading"></h2><div id="pages"></div><nav id="actions"></nav></dialog><span id="flash" hidden></span><div id="loader">✧ &nbsp; Afterglow</div>
 <script>@GAME@</script><script type="text/plain" id="font-license">@LICENSE@</script></body></html>

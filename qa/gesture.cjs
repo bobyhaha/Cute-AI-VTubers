@@ -51,7 +51,7 @@ panel(0,true);render(0,'wave',.69,471,450,.99,519,423);c.restore();
 panel(1,true);render(0,'rice',1.08,450,299,1.25,525,414);c.restore();
 panel(2,true);render(14,'laugh',.58,209,451,.85,518,479);render(15,'wink',.52,695,451,.85,518,479,true);c.restore();
 for(let i=0;i<3;i++){
- panel(i+3,false);render(i+21,['clap','clap','smile'][i],[.37,.56,.8][i],450,404,i===2?1.135:1.19,512,i===2?331:310);c.restore()
+ panel(i+3,false);render(i+21,['clap','clap','smile'][i],[.42,.56,.8][i],450,404,i===2?1.135:1.19,512,i===2?331:310);c.restore()
 }
 for(let i=0;i<3;i++){
  panel(6+i,true);

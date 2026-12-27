@@ -78,7 +78,7 @@ function create(i){
    if(!i)tears=.8*span(clock,9.56,10.54,.23,.32);
    sleep=span(clock,3.07+i*.09,3.64,.2,.26);
   }
-  p.waveAge=-1;
+  p.waveAge=-1;p.clapAge=-1;p.clapPressure=0;p.clapKick=0;
   for(let [at,action] of intents){
    let a=(sample?clock:t)-at;
    if(a<0||a>4.8)continue;
@@ -94,7 +94,29 @@ function create(i){
     case 'hop':{const h=sat((a-.18)/.54);hop=max(hop,4*h*(1-h));land=max(land,bell(a,.12,.089)*.59+bell(a,.78,.087));break}
     case 'shy':shy=max(shy,span(a,0,1.45,.29,.36));break;
     case 'shake':shake=sin(a*15)*span(a,0,1.07,.15,.19);break;
-    case 'clap':{const tall=id>=21&&id<=23;clap=tall?span(a,0,1.4,.307,.302):span(a,0,1.3,.2,.23);beat=clap*(.5+.5*cos((a-(tall?.331:.23))*16.4));break}
+    case 'clap':{
+     if(id<21||id>23){
+      clap=span(a,0,1.3,.2,.23);beat=clap*(.5+.5*cos((a-.23)*16.4));break
+     }
+     const lift=span(a,0,1.51,.329,.332);
+     if(lift<=clap)break;
+     clap=lift;
+     // Quick strikes, a short compression, then a trailing recoil. The
+     // quieter last beat leads into a different path back down to rest.
+     const phrase=[[.408,.75,1.105],[.422,.762,1.122],[.393,.712,1.068]][id-21];
+     let pulse=0,bounce=0;
+     for(let n=0;n<3;n++){
+      const elapsed=a-phrase[n],duration=[.116,.128,.13][n];
+      const close=sat((elapsed+duration)/duration);
+      const strike=close*close*(1.425-.425*close);
+      const release=sat((elapsed-.024)/[.155,.152,.17][n]);
+      pulse=max(pulse,strike*(1-release*(1.65-.65*release)));
+      bounce+=bell(elapsed,.031,.045)*(n===2?.7:1)
+     }
+     p.clapAge=a;p.clapPressure=pulse;p.clapKick=bounce;
+     beat=lift*bounce;
+     break
+    }
     case 'laugh':laugh=span(a,0,1.66,.23,.62);ripple=bell(a,.26,.106)+.83*bell(a,.55,.105)+.56*bell(a,.86,.119)+.18*bell(a,1.19,.095);break;
     case 'peek':peek=span(a,0,.93,.21,.29);break;
     case 'shock':shock=max(shock,span(a,0,.87,.082,.34));break;

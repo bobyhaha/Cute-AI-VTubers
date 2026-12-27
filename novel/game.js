@@ -106,6 +106,7 @@ on('log',()=>{
  pop('Story so far',rows);dialog.scrollTop=dialog.scrollHeight
 })
 document.addEventListener('keydown',e=>{
+ if(config.open)return
  if(chatting){if(e.key==='Escape'&&!e.isComposing)restoreStory();return}
  if(dialog.open||e.metaKey||e.altKey||e.ctrlKey||e.repeat||!rigs.length)return
  const k=e.key.toLowerCase()

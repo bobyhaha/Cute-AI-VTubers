@@ -1,10 +1,10 @@
 'use strict'
 const {createCanvas,loadImage,full,fs,save,opts}=require('./bench.cjs'),cp=require('child_process'),{once}=require('events')
 const {PI,sin,cos,abs,max,min,exp,round,floor,sign,sqrt}=Math,{sat,oval,star,heart,wash,mix,ramp}=Rig,{ease,span}=Motion
-const closeFilm=process.argv.includes('--close'),W=1920,H=1080,F=closeFilm?60:30,dry=process.argv.includes('--inspect'),names=require('./src/names.json')
+const detailFilm=process.argv.includes('--gestures'),closeFilm=detailFilm||process.argv.includes('--close'),W=1920,H=1080,F=closeFilm?60:30,dry=process.argv.includes('--inspect'),names=require('./src/names.json')
 const wh='Whale girl by 上善无形 https://www.bilibili.com/opus/1231977657712771073 and ZipZipPipe https://www.bilibili.com/opus/1238267551429951496 • Redrawn and animated for Pocket Stage, CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/'
 const ff=process.env.FFMPEG || 'ffmpeg'
-const enc=dry?null:cp.spawn(ff,['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',W+'x'+H,'-r',String(F),'-i','pipe:0','-c:v','libx264','-an','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-metadata',closeFilm?'title=Festival Motion • Pocket Stage':'title=Lantern Bay • Pocket Stage','-metadata','comment='+wh,'-movflags','+faststart',closeFilm?'dist/Festival-Motion.mp4':'dist/Lantern-Bay.mp4'],{stdio:['pipe','inherit','inherit']})
+const enc=dry?null:cp.spawn(ff,['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',W+'x'+H,'-r',String(F),'-i','pipe:0','-c:v','libx264','-an','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-metadata',detailFilm?'title=Hands and Tails • Pocket Stage':closeFilm?'title=Festival Motion • Pocket Stage':'title=Lantern Bay • Pocket Stage','-metadata','comment='+wh,'-movflags','+faststart',detailFilm?'dist/Hands-and-Tails.mp4':closeFilm?'dist/Festival-Motion.mp4':'dist/Lantern-Bay.mp4'],{stdio:['pipe','inherit','inherit']})
 const canvas=(w,h)=>createCanvas(w,h).getContext('2d'),c=canvas(W,H)
 const bell=(x,u,w)=>exp(-(((x-u)/w)**2)),tau=2*PI,ink=['#fbd87e','#d7fbff','#ffadbc','#c5baff','#fff5d2','#abeddf']
 const between=(x,u,v)=>ease((x-u)/(v-u))
@@ -438,6 +438,7 @@ function washTrail(x,y,f,queue){
  imgs=await full()
  const bgs=[imgs[22],...await Promise.all(['sand','bridge'].map(n=>fs.existsSync('refs/'+n+'.png')?loadImage('refs/'+n+'.png'):imgs[22]))]
  console.log('art',bgs.map(k=>[k.width,k.height]))
+ if(detailFilm)return gestureReel(bgs)
  if(closeFilm)return motionReel(bgs)
  const samples=[.78,2.75,3.9,5.26],check=canvas(samples.length*384,sequence.length*216)
  const special={6:[.78,2.75,3.1667,5.26],9:[.78,2.32,3.7,4.82]}
@@ -514,4 +515,39 @@ async function motionReel(bgs){
  if(!dry){enc.stdin.end();let [code]=await once(enc,'exit');if(code!==0)throw Error('motion encode '+code)}
  fs.writeFileSync('qa/motion.jpg',grid.canvas.toBuffer('image/jpeg',92))
  console.log(at,'seconds at',F,'fps')
+}
+
+// One uninterrupted view per solo, then a wider shot of the whole cast.
+// The action is evaluated at the same 120 Hz as the interactive game.
+async function gestureReel(bgs){
+ const shots=[[21],[23],[0,26],[21,22,23]]
+ const grid=canvas(6*340,shots.length*192)
+ for(const [scene,cast] of shots.entries()){
+  const group=cast.map((id,j)=>new Friend(id,j))
+  const checks=[.15,.54,1.09,1.98,3.04,3.26]
+  for(let n=0;n<F*5;n++){
+   const t=n/F,sec=scene*5+t
+   const col=checks.findIndex(x=>round(x*F)===n)
+   const paint=!dry||col>=0
+   if(paint)set(bgs[scene===1?0:2],sec,.31,.2*sin(t*.9),scene!==1)
+   for(const [j,doll] of group.entries()){
+    const pair=scene===2,trio=scene===3,offset=trio?j*.16:0
+    const size=pair?901:trio?935:scene===0?1760:1640-692*between(t,1.42,2.55)
+    const x=pair?(j?1440:477):trio?[345,978,1545][j]:scene===0?896:865
+    const y=trio||pair?1008:size+62
+    const look=[.11*sin(2*t)+.27*(trio?1-j:0),-.084+.12*cos(2.5*t),.15*sin(t*2+j)]
+    if(pair){
+     const cues=j?[[.78,'wave'],[1.9,'wink'],[3.49,'hop'],[4.05,'laugh']]:[[.13,'rice'],[4.62,'wink']]
+     doll.update(x,y,size,[j?-.74:.35,j?.17:.38,look[2]],'smile',cues,0,{flip:!!j})
+    }else doll.update(x,y,size,look,t>2.65&&t<4?'joy':'smile',[
+     [.27+offset,'wave'],[1.29+offset,'wink'],[2.63+offset,'clap'],[4.21+offset,'laugh']
+    ],0,{flip:trio&&j===1})
+    if(paint)doll.draw()
+   }
+   if(col>=0)grid.drawImage(c.canvas,col*340,scene*192,340,192)
+   if(!dry&&!enc.stdin.write(c.canvas.data()))await once(enc.stdin,'drain')
+  }
+ }
+ if(!dry){enc.stdin.end();const [code]=await once(enc,'exit');if(code!==0)throw Error('ffmpeg '+code)}
+ fs.writeFileSync('qa/gesture-film.jpg',grid.canvas.toBuffer('image/jpeg',93))
 }

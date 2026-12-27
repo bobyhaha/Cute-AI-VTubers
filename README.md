@@ -26,7 +26,7 @@ The browser processes camera frames and microphone levels locally. Camera input 
 
 ## Afterglow
 
-For optional owner-only conversations, run `npm run private` and follow [Private chat](PRIVATE-CHAT.md). Choose a character in the story, then select **Talk**. Each Send uses your PPAPI account. The standalone game stays free to play and never needs a key.
+Select **Connect AI** to use your own PPAPI, OpenRouter or custom compatible provider. For terminal-only keys and local models, use `npm run connect`. Owner routing remains available via `npm run private`. [Connection guide](PRIVATE-CHAT.md) · The scripted game needs no key.
 
 Open [Afterglow](http://127.0.0.1:4317/afterglow) or `dist/Afterglow.html`. You have a roll of film with one frame left. Will you track down the sender of a postcard with GPT, celebrate Claude’s first flower shop, or help Gemini photograph a meteor? Each route continues after the festival.
 
@@ -49,10 +49,10 @@ Install the development dependencies once with `npm install`.
 
 | Command | Output |
 | --- | --- |
-| `npm test` | Face and arm checks, simulated streaming and server tests, arcade gameplay and every story path |
+| `npm test` | Face, arm and tail checks, simulated streaming and server tests, arcade gameplay and every story path |
 | `npm run poster` | A cast poster, a gesture sheet and an archive of 24 transparent PNGs |
 | `npm run expressions` | Preview sheet from the Afterglow photo booth |
-| `npm run films` | The two silent demo films in 1080p. Requires FFmpeg with libx264 in PATH. |
+| `npm run films` | Three silent demo films including a hands and tails close-up in 1080p. Requires FFmpeg with libx264 in PATH. |
 | `node film.cjs --inspect` | A contact sheet of the long demo for visual review |
 
 Generated files go in `dist/` and test images go in `qa/`. To use a different FFmpeg executable, set the `FFMPEG` environment variable.

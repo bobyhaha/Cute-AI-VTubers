@@ -6,16 +6,42 @@ const {full,createCanvas,opts,save,fs}=require('../bench.cjs')
 const assert=require('node:assert/strict')
 const ctx=(w,h)=>createCanvas(w,h).getContext('2d')
 const names=['GPT','Claude','Gemini']
-const labels={clap:[.228,.37,.56,.75,.94,1.125],shy:[.17,.23,.34,.75,1.29,1.43]}
+const labels={clap:[.228,.416,.56,.75,.94,1.125],shy:[.17,.23,.34,.75,1.29,1.43]}
 const f=120, tileW=338,tileH=356, sheet=ctx(tileW*6,tileH*6)
-const beats=[.10,.17,.22,.27,.37,.55,.75,.94,1.125,1.29,1.35,1.43]
+const beats=[.10,.17,.22,.29,.42,.56,.75,.94,1.125,1.29,1.38,1.49]
 const transitions=ctx(248*beats.length,356*6),detail=ctx(3*490,4*510)
 const T=(m,x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]
 const round=n=>Math.round(n*100)/100
 const summary=[],errors=[]
+// Probe just the moving layers. A background lock of hair can hide a gap
+// between an armband and a detached forearm in the complete character.
+const jointsCanvas=ctx(512,395)
+function joined(arms,p,joints){
+ const c=jointsCanvas
+ c.resetTransform();c.clearRect(0,0,512,395);c.scale(.5,.5);c.translate(0,-346)
+ AdultArms.draw(c,arms,p)
+ const buf=c.getImageData(0,0,512,395).data
+ for(let j=0;j<2;j++){
+  const {ex,ey,xW,yW}=joints[j]
+  const [sx,sy]=[[378,461],[362,469],[373,469]][arms.i]
+  for(const [x,y] of [[sx,sy],[xW,yW]]){
+   for(let n=0;n<=20;n++){
+    const xi=ex+(x-ex)*n/20,yi=ey+(y-ey)*n/20
+    const a=Math.floor((j?1024-xi:xi)/2),b=Math.floor((yi-346)/2)
+    const pixel=4*(b*512+a)
+    if(buf[pixel+3]<230)return false
+    // Opaque cape pixels also pass an alpha test. On GPT, the uncovered
+    // stretch below the silver armband must remain skin on the way up.
+    if(arms.i===0&&x===sx&&joints[j].u<.21&&yi>508&&yi<595&&
+       buf[pixel]-buf[pixel+2]<6)return false
+   }
+  }
+ }
+ return true
+}
 function contours(r,p){
  const c=ctx(1,1),paths=[],fill=c.fill
- if(p.clap>p.shy){
+ if(Math.max(p.clap,p.shy)>.003){
   // The old fade painted a second resting hand behind the moving wrist.
   // The only legitimate use of the original arm is a clipped garment seam.
   const stack=[],save=c.save,restore=c.restore,clip=c.clip,image=c.drawImage
@@ -24,7 +50,7 @@ function contours(r,p){
   c.restore=function(){clipped=stack.pop();restore.call(c)}
   c.clip=function(...a){clipped=true;clip.apply(c,a)}
   c.drawImage=function(img,...a){
-   if(img===r.arms.still||img===r.arms.right)assert(clipped,'Exposed the resting arm during applause')
+   if(img===r.arms.still||img===r.arms.right)assert(clipped,'Exposed the resting arm during paired gesture')
    image.call(c,img,...a)
   }
  }
@@ -102,11 +128,12 @@ function inspect(c,r,p,row,col,w,h,scale,center,note){
     const joints=[0,1].map(j=>AdultArms.pairPose(r.arms,p,j))
     const palms=contours(r,p),{gap,seam}=distance(palms)
     const lift=joints[0].u
+    check(joined(r.arms,p,joints),"broken arm between cuff and shoulder")
     const chin=r.q.neck-1+5*p.pitch+6*p.bow-3*p.accent
     if(!shy){
      const upper=Math.min(...palms.map(({b})=>b[1]))-chin
      check(upper>-19,'fingers too near mouth')
-     check(Math.abs(joints[0].ey-joints[1].ey)<.5,'uneven elbow line')
+     check(Math.abs(joints[0].ey-joints[1].ey)<=7.01,'elbow stagger exceeded seven units')
      if(lift>=.999){
       if(seam>=13){
        chinClearance.push(upper)

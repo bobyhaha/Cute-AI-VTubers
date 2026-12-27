@@ -57,7 +57,7 @@ function page(route, source) {
   const studio = route === '/vtubers/studio';
   const policy = [
     "default-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'",
-    route === '/vtubers/afterglow' ? "connect-src 'self'" : "connect-src 'none'",
+    route === '/vtubers/afterglow' ? "connect-src 'self' https:" : "connect-src 'none'",
     "frame-src 'none'", "img-src 'self' data:", "font-src 'self'",
     "style-src 'unsafe-inline'", "script-src " + (hashes.join(' ') || "'none'"),
     studio ? 'media-src blob:' : "media-src 'none'"

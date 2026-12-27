@@ -45,6 +45,13 @@ AdultArms.draw=function(c,arms,p){
  c.fill=function(path,...other){
   // The continuous forearm is painted about its own elbow before the palm.
   if(path==null&&measure.opening&&!measure.elbow)measure.elbow=ix(c.getTransform(),0,0)
+  // Verify the exposed arm spans the original upper band, mid-arm and
+  // sleeve opening in one contour above the drape, before the forearm.
+  if(measure.opening&&!measure.elbow&&arms.i!==1&&path instanceof Path2D&&!measure.bridge){
+   const m=c.getTransform()
+   const points=arms.i===0?[[381,463],[365,500],[349,543],[ex,ey]]:[[373,467],[366,500],[357,523],[ex,ey]]
+   if(points.every(([x,y])=>c.isPointInPath(path,...ix(m,x,y))))measure.bridge=ix(m,ex,ey)
+  }
   if(path instanceof Path2D&&(path.toSVGString().match(/C/g)||[]).length>=14){
    const q=new Path2D(),t=c.getTransform()
    q.addPath(path,t)
@@ -54,6 +61,7 @@ AdultArms.draw=function(c,arms,p){
     measure.wrist=ix(t,0,0)
     const frame=path.computeTightBounds()
     measure.contour=frame[2]-frame[0]
+    measure.span=measure.contour*Math.hypot(t.a,t.b)/measure.scale
    }
   }
   return previous.call(c,path,...other)
@@ -124,6 +132,15 @@ function tile(sheet,stage,sx,sy,sw,sh,dx,dy,dw,dh,txt){
       if(step>(hold?40:149))push(errors,layout+' '+tag+' wrist jump '+round(step)+' px')
      }
      last={n,x:wrist[0],y:wrist[1]}
+     if(p.wave>.32&&i!==1){
+      const bridge=measure.bridge,landmark=measure.elbow
+      if(!bridge||!landmark||Math.hypot(landmark[0]-bridge[0],landmark[1]-bridge[1])>.05*scale)
+       push(errors,tag+' missing or misplaced upper arm bridge')
+     }
+     // While crossing the horizontal the hand should still be partially
+     // folded. It opens next to the face and relaxes again on the way down.
+     if(p.wave>.39&&p.wave<.69&&measure.span>43)push(errors,tag+' palm opens below the shoulder')
+     if(hold&&measure.span<48)push(errors,tag+' palm did not open')
      const {shoulder,opening,elbow}=measure
      if(!opening||!elbow)push(errors,tag+' missing elbow reference')
      else{

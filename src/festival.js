@@ -168,10 +168,10 @@ function shoulder(ctx,p,r){
  path(ctx,'M18 18Q30 30 46 18Q33 33 18 18Z','#5a37472d');ctx.restore()
 }
 function waveTorso(r,left){
- const {id,lx:mid,chin,wx,wy,src:calm,alt}=r;
+ const {id,lx:mid,chin,wx,wy,alt}=r;
  // Use only the quiet pose on the unraised side. Under the elbow, the
  // raised pose supplies the clean area of skirt behind the lowered hand.
- const torso=layer(calm,mid-181,chin-3,362,276,null,13,true);
+ const torso=layer(r.idle.im,0,0,362,276);
  const c=torso.im.getContext('2d'),buf=c.getImageData(0,0,362,276),d=buf.data;
  for(let y=0;y<276;y++)for(let x=0;x<362;x++){
   const u=x-181,v=y+chin-3;
@@ -184,7 +184,7 @@ function waveTorso(r,left){
  // Register the raised shoulder and the background from the alternate
  // drawing, tapering the displacement back to zero at the skirt.
  const sheet=blank(644,724),x0=mid-left-166,w=128,h=208;
- sheet.save();sheet.translate(-left,0);r.body(sheet);torso(sheet);sheet.restore();
+ sheet.save();sheet.translate(-left,0);r.body(sheet);sheet.drawImage(torso.im,mid-181,chin-3);sheet.restore();
  const low=blank(w,h),high=blank(w,h),cloth=blank(w,h);
  low.drawImage(sheet.canvas,-x0,-chin);cloth.drawImage(alt,166-mid,-chin);
  const patch=low.getImageData(0,0,w,h),a=patch.data,b=cloth.getImageData(0,0,w,h).data;
@@ -425,6 +425,53 @@ function starlight(src,r){
  }
  c.putImageData(pixels,ox,0);prismCache.set(src,c.canvas);return c.canvas
 }
+// Trim only free ends in the right margin of the 644px local atlas.
+// A horizontal hinge leaves the complete row at the fur/fin root still.
+// For the curling cats the free edge starts at a column instead.
+const tailTips={
+ // mask, resting-pose x offset, fixed row (or negative column), outward bias, swing
+ 0: ['M482 253H634V369H505L498 360L487 337L484 310Z',5,369,.052,.082],
+ 17:['M485 269H634V378H509L501 368L488 342L486 311Z',6,378,.052,.082],
+ 1: ['M461 272H575V305H461Z',4,305,.01,.17],
+ 26:['M515 301H621V333H484L490 326L509 309Z',0,333,.012,.18],
+ 4: ['M459 414H552V452H445L453 439Z',5,452,.025,.135],
+ 10:['M503 273H610V332H543V321H485L490 300Z',4,321,.025,.155],
+ 16:['M554 370H612V464H554Z',1,-554,0,.146],
+ 20:['M531 303H621V370H553V358H531Z',5,-531,0,.127]
+};
+function freeTip(r,raw,back,left){
+ const spec=tailTips[r.id];
+ if(!spec)return;
+ const [outline,offset,axis,bias,amp]=spec,side=axis<0,root=abs(axis);
+ const mask=new Path2D(outline);
+ const a=side?root:435,b=side?298:242;
+ const tip=blank(644-a,(side?470:root+14)-b);
+ tip.translate(-a,-b);tip.clip(mask);tip.drawImage(raw.canvas,0,0);
+ // The quiet pose and the action pose have different hairlines. Trim the
+ // tip before splitting off the moving head or caching any sleeve poses.
+ function trim(c,x=0,y=0){
+  c.save();c.translate(x,y);c.clip(mask);c.clearRect(0,0,644,724);c.restore()
+ }
+ // Leave two shared pixels inside the fixed edge for minification in OBS.
+ raw.save();raw.beginPath();
+ if(side)raw.rect(root+2,0,644-root,724);
+ else {raw.rect(0,0,644,root-2);if(r.id===10)raw.rect(543,root-2,70,18)}
+ raw.clip();trim(raw);raw.restore();
+ trim(back,offset);
+ if(r.idle.im)trim(r.idle.im.getContext('2d'),left-r.lx+181+offset,3-r.chin);
+ if(r.food)trim(r.food.base.im.getContext('2d'),left-930,-295);
+ r.tail=(c,p)=>{
+  const t=p.t*(2.18+.08*(r.id%5))+r.id*.74;
+  const drift=.64*sin(t-.3)+.21*sin(t*2.12-1)+.83*(p.tail+.19);
+  const step=sat(abs(p.speed)*2.1)*sin(p.phase-.84);
+  const follow=drift-.23*step-.87*p.flick+.2*p.joy-.15*p.air;
+  const bend=bias+amp*sat(follow,-1,1)*(1-.8*p.sleepy);
+  c.save();c.translate(left,0);
+  if(side)c.transform(1,bend,0,1,0,-root*bend);
+  else c.transform(1,0,-bend,1,root*bend,0);
+  c.drawImage(tip.canvas,a,b);c.restore()
+ }
+}
 function make(imgs,id){
  const k=keys.findIndex(q=>q[0]===id),n=floor(k/3),j=k%3;
  const [,x,,,lx,ly,chin,jx,jy,wx,wy,fx,fy,bottom]=keys[k];
@@ -443,6 +490,9 @@ function make(imgs,id){
  // Retain the dark edge beneath the original resting smile. The moving
  // head overlaps the back hair, feathering into the same locks at the nape.
  const back=blank(644,chin+29);back.drawImage(calm,-left,0);
+ r.idle=layer(calm,mx-181,chin-3,362,276,null,13,true);
+ if(id===0)r.food=Supper.make(imgs[21],calm,layer);
+ freeTip(r,raw,back,left);
  const under=back.getImageData(0,0,644,chin+29),d=under.data;
  const edgeX=mx-left,high=chin-95;
  const contour=jawlines[id];
@@ -472,7 +522,7 @@ function make(imgs,id){
  }
  top.putImageData(buf,0,0);lower.putImageData(seam,0,0);
  r.head=c=>c.drawImage(top.canvas,left,0);
- if(id===0)r.food=Supper.make(imgs[21],calm,layer);
+
  // Each shoe gets its own pivot, with a hidden stocking extension under the hem.
  r.legs=[];
  for(let a=0;a<2;a++){
@@ -494,10 +544,6 @@ function make(imgs,id){
   })
  }
  r.body=c=>c.drawImage(lower.canvas,left,0);
- // These two lowered sleeves cover only the old raised-arm region. The hair,
- // skirt, legs and tail stay put across changes of arm position.
- const mid=mx,extent=181;
- r.idle=layer(calm,mid-extent,chin-3,2*extent,276,null,13,true);
  r.gaze=[paintGaze(r,0),paintGaze(r,1)];
  r.lids=[lids(r,0),lids(r,1)];
  // Keep the mouth corners intact while excluding the line of the chin
@@ -790,6 +836,7 @@ function draw(c,r,p){
  }
  c.save();pivot(c,legCenter,fy,tilt,.12*p.step,liftBody);
  const raised=p.clap>.12||p.shy>.54||run>.42;
+ if(r.tail)r.tail(c,p);
  if(r.guest)r.lifted(c,p);
  else if(eating){r.body(c);Supper.shirt(c,r,p)}
  else if(wave)r.lifted(c,p);

@@ -56,9 +56,82 @@
     c.putImageData(pixels,left,y)
   }
  }
+ // At the crossing the wing is in front of the tail; the long hair
+ // covers both roots. Trace those three boundaries in atlas coordinates.
+ const wingRight='M677 198 H780 L828 302 L847 323 L882 353 L919 410 L951 495 L950 511 C963 537 972.4 566 978.1 585 L990 620 L983 637 L972.5 631 L971.5 594 C964 571 951 548 938.7 533.4 L922 530 L888 570 L861 611 L858 576 L837 543 L799 519 Q828 497 820 468 C811 428 752 423 733 416 Q746 382 721 363 L717 314 L711 276 L673 246 L661 225Z';
+ const tailMask='M799 237 H1024 V583 L980 583 L967.5 607 L970 619 L1006 674 L878 715 C875 688 855 675 839 669 Q861 651 854 618 L882 589 L939 534 L952 512 L931 425 L882 368 L834 312 L804 274Z';
+ function dragonTail(body,img){
+  const tail=ctx(240,510);
+  tail.translate(-786,-222);
+  tail.save();tail.clip(new Path2D(tailMask));tail.drawImage(img,0,0);
+  tail.globalCompositeOperation='destination-out';paint(tail,wingRight,'black');tail.restore();
+  // Continue the scales concealed by the wing's leading edge so either
+  // appendage can swing independently without revealing a hole.
+  const bridge='M954 509 Q947 525 936 540 C953 555 963 581 971 599 Q976 590 979 581 C971 552 960 522 954 509Z';
+  const g=tail.createLinearGradient(938,523,977,584);
+  ['#dacbe9','#fef8ff','#fdfbff','#dac5e4','#b69acb'].forEach((v,j)=>g.addColorStop(j/4,v));
+  paint(tail,bridge,g);
+  function line(d,col,width){
+   tail.strokeStyle=col;tail.lineWidth=width;tail.stroke(new Path2D(d))
+  }
+  line('M955 509 Q948 525 936 541 M979 580 Q976 589 970 600','#715d91',1.75);
+  tail.save();tail.clip(new Path2D(bridge));
+  line('M964 514 Q953 536 938 557 M933 553 Q938 536 960 529 Q971 538 974 557 M934 561 Q949 544 975 544 M944 562 Q964 560 982 573 M958 548 Q950 537 945 536 M953 555 Q965 563 967 587 M954 602 Q974 590 978 565','#a48bb776',1.52);
+  line('M955 515 Q947 531 938 541 M961 548 Q952 549 949 551','#fffaffb5',1.8);
+  tail.restore();
+  // The cut ends just inside the swept lock. Extend the hidden root
+  // underneath the lock to cover its full arc on landings and turns.
+  tail.save();tail.globalCompositeOperation='destination-over';
+  tail.clip(new Path2D('M849 622 L867 620 L898 705 L875 720 L832 673Z'));
+  tail.drawImage(tail.canvas,776,222);tail.restore();
+  body.save();body.globalCompositeOperation='destination-out';paint(body,tailMask,'black');body.restore();
+  // Both masks cross outside the silhouette in this region. Remove the
+  // antialiased one-pixel remnants left by their intersection.
+  body.clearRect(884,227,140,477);
+  return c=>c.drawImage(tail.canvas,786,222)
+ }
+
+ // Gemini's tail crosses the hair, then turns down beside the overskirt.
+ // Keep its root painted in the original layer. Only separate the free curve.
+ function catTail(body,img){
+  const cut='M840 857 L852 856 L859 858 L878 856 L895 857 L910 864 L928 868 L950 863 L996 911 L996 1066 H886 L879 961 L872 927 L872 912 L862 909 L858 911 L851 908 L840 909Z';
+  const fur=layer(img,cut,840,850,155,220);
+  body.save();body.globalCompositeOperation='destination-out';
+  body.beginPath();body.rect(844,850,154,220);body.clip();
+  paint(body,cut,'black');body.restore();
+  // Continue a few pixels of the occluded lock under the moving fur edge.
+  body.save();body.clip(new Path2D('M844 855 H879 Q870 869 871 891 L871 914 L844 911Z'));
+  body.drawImage(img,844,853,36,2,844,855,36,30);
+  body.drawImage(img,844,915,31,4,844,882,31,31);
+  body.restore();
+  // The bend keeps its entire root column fixed. The tuft lags the bend,
+  // sharing the same coordinates at the joint. Motion supplies the spring
+  // displacement from jumps, changes in direction and other gestures.
+  const upper=ctx(155,80),lower=ctx(155,145);
+  upper.translate(-840,-850);fur(upper);
+  lower.translate(-844,-928);fur(lower);
+  return (c,p,walk)=>{
+   const t=p.t*2.28,drift=p.tail+.19;
+   const bend=sat(.16*sin(t)+.042*sin(2*t-.4)+.26*drift+.06*walk*sin(p.phase-.53),-.28,.24);
+   const sway=sat(-.28*sin(t-.63)-.085*sin(2*t-1.67)-.34*drift+.12*walk*cos(p.phase-.72),-.28,.40);
+   c.save();
+   c.translate(844,928);
+   c.transform(1,bend,0,1,0,0);
+   c.drawImage(upper.canvas,-4,-78);
+   c.transform(1,0,sway,1,0,0);
+   c.drawImage(lower.canvas,0,0);
+   c.restore()
+  }
+ }
  function make(img,id,painted,laugh,blink){
   let i=id-21,q=sheets[i],body=ctx(1024,1536);body.drawImage(img,0,0);
   matchLight(body,i);
+  // The idle sleeve caches a rectangle including the hair. Take out
+  // both rear pieces first or the original wing reappears at y=534.
+  const tail=i===0?dragonTail(body,img):null;
+  if(tail){
+   body.save();body.globalCompositeOperation='destination-out';paint(body,wingRight,'black');body.restore()
+  }
   const arms=window.AdultArms?.make(body,body.canvas,i);
   const head=DivaFace.make(i,painted,laugh,blink);
   // Keep the full neck and the long hair under the separately painted head.
@@ -144,13 +217,21 @@
   });
   // Lining beneath the gown, independent of heel travel.
 
-  const wing=i===0?['M0 185 H341 L363 235 Q311 247 302 322 L290 352 Q245 435 276 458 L268 551 L0 661Z','M677 198 H1024 V703 L915 662 L755 558 Q820 391 716 337 L727 269 L659 241Z']:[];
+  const wing=i===0?['M0 185 H341 L363 235 Q311 247 302 322 L290 352 Q245 435 276 458 L268 551 L0 661Z',wingRight]:[];
   // Sway only the wing tips, anchored near the roots.
   let tips=wing.map((p,k)=>{
     let art=layer(img,p,k?653:0,188,375,541);
-    body.save();body.globalCompositeOperation='destination-out';paint(body,p,'black');body.restore();return art
+    if(k){
+     const skin=ctx(375,541);
+     skin.translate(-653,-188);art(skin);
+     skin.globalCompositeOperation='destination-over';
+     paint(skin,'M717 369 L744 355 L772 412 L824 464 L827 508 L812 516 L783 514 L720 440Z',ramp(skin,360,519,'#b299cf','#dac7ed','#f4e9fd'));
+     art=c=>c.drawImage(skin.canvas,653,188)
+    }
+    if(!k){body.save();body.globalCompositeOperation='destination-out';paint(body,p,'black');body.restore()}
+    return art
   });
-  return {i,q,img,arms,head,legs,tips,body:body.canvas}
+  return {i,q,img,arms,head,legs,tips,tail,catTail:i===2?catTail(body,img):null,body:body.canvas}
  }
  function draw(c,r,p){
   const {q,i}=r,spd=abs(p.speed),walk=sat(spd*2.27),run=sat((spd-.44)/.56),ph=p.phase;
@@ -181,10 +262,15 @@
    r.legs[j](c);c.restore();c.restore()
   }
   c.save();pivot(c,q.cx,hip,tilt,0,0,1,1+.0028*sin(p.t*2.7));
+  if(r.tail){
+   const angle=.044*sin(p.t*1.84-.8)+.015*sin(p.t*3.68-1.19)+.016*walk*sin(ph-.92)+.102*(p.tail+.19);
+   c.save();pivot(c,858,665,sat(angle,-.104,.104));r.tail(c);c.restore()
+  }
   for(let [j,tip] of r.tips.entries()){
    const s=j?1:-1;c.save();pivot(c,512+s*213,420,s*(.027*sin(p.t*2.3)+.07*p.air+.05*walk*cos(ph)),0,0,1.014,1.009);tip(c);c.restore()
   }
   if(r.arms)AdultArms.base(c,r.body,r.arms,p);else c.drawImage(r.body,0,0);
+  if(r.catTail)r.catTail(c,p,walk);
   const roll=p.roll*.14-.022*p.body+.021*cos(ph)*walk;
   c.save();pivot(c,q.cx,q.neck,roll,p.yaw*8,p.pitch*5+6*p.bow-3*p.accent,1-.031*p.yaw**2,1-.026*p.pitch**2-.05*p.bow);
   c.translate(q.cx,q.neck-1);
